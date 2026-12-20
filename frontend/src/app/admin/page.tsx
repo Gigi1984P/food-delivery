@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/app/auth/AuthContext';
 
 interface AdminStats {
   totalOrders: number;
@@ -42,19 +44,27 @@ const nextStatus: Record<string, string | null> = {
 };
 
 export default function AdminDashboard() {
+  const router = useRouter();
+  const { isLoggedIn } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      router.push('/login');
+      return;
+    }
     loadData();
-  }, []);
+  }, [isLoggedIn, router]);
 
   async function loadData() {
     try {
+      const token = localStorage.getItem('token');
+      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
       const [statsRes, ordersRes] = await Promise.all([
-        fetch('/api/admin/stats'),
-        fetch('/api/admin/orders'),
+        fetch('/api/admin/stats', { headers: authHeaders }),
+        fetch('/api/admin/orders', { headers: authHeaders }),
       ]);
       const statsData = await statsRes.json();
       const ordersData = await ordersRes.json();
@@ -69,9 +79,14 @@ export default function AdminDashboard() {
 
   async function updateStatus(orderId: number, newStatus: string) {
     try {
+      const token = localStorage.getItem('token');
+      const patchHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) patchHeaders['Authorization'] = `Bearer ${token}`;
       const res = await fetch(`/api/orders/${orderId}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: patchHeaders,
         body: JSON.stringify({ status: newStatus }),
       });
       const data = await res.json();
