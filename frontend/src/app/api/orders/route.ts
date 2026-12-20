@@ -1,9 +1,11 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, orders, orderItems, restaurants } from '@food-delivery/database';
+import { db, orders, orderItems, restaurants, users } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
 import { eq } from 'drizzle-orm';
+
+import { sendOrderConfirmation } from '@/lib/email';
 
 function isRestaurantOpen(openingHours: any[]): boolean {
   if (!openingHours || openingHours.length === 0) return true;
@@ -94,6 +96,12 @@ export async function POST(request: NextRequest) {
     }));
 
     await db.insert(orderItems).values(orderItemValues);
+
+    // Bestellbestätigung per E-Mail
+    const userRows = await db.select().from(users).where(eq(users.id, Number(payload.userId)));
+    if (userRows.length > 0) {
+      await sendOrderConfirmation(userRows[0].email, order.id, String(totalAmount));
+    }
 
     return NextResponse.json({ success: true, data: order }, { status: 201 });
   } catch (error) {
