@@ -8,7 +8,7 @@ Fullstack SaaS für Food Delivery.
 |--------------|----------------------------------------|
 | Frontend     | Next.js 15 (App Router), TypeScript, Tailwind CSS |
 | Backend API  | Express.js 4, TypeScript               |
-| Datenbank    | PostgreSQL 16, Drizzle ORM             |
+| Datenbank    | PostgreSQL (extern: n8p6.your-database.de), Drizzle ORM |
 | Payments     | Stripe                                 |
 | Monorepo     | npm workspaces                         |
 
@@ -16,7 +16,6 @@ Fullstack SaaS für Food Delivery.
 
 ```
 food-delivery/
-├── docker-compose.yml      # PostgreSQL + pgAdmin
 ├── frontend/               # Next.js App
 ├── backend/                # Express API
 ├── packages/
@@ -28,22 +27,21 @@ food-delivery/
 ## Schnellstart
 
 ```bash
-# 1. Datenbank starten
-docker compose up -d
-
-# 2. Abhängigkeiten installieren
+# 1. Abhängigkeiten installieren
 npm install
 
-# 3. DB Schema pushen
-cd packages/database && npx drizzle-kit push
+# 2. DB Schema pushen (erfordert .env mit DATABASE_URL)
+npm run db:push
 
-# 4. Backend starten (Port 3001)
-cd backend && npm run dev
+# 3. Backend starten (Port 3001)
+npm run dev -w backend
 
-# 5. Frontend starten (Port 3000)
-cd frontend && npm run dev
+# 4. Frontend starten (Port 3000)
+npm run dev -w frontend
 ```
 
 ## Umgebungsvariablen
 
-Kopiere `.env.example` nach `.env` in `frontend/`, `backend/` und Root.
+Kopiere `.env.example` nach `.env` in Root, `frontend/` und `backend/`.
+
+Datenbank-Zugang liegt in 1Password unter **"Food-Delivery Postgres"**.
