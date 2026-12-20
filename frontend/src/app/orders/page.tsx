@@ -5,7 +5,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 
-interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; updatedAt: string; estimatedDelivery: string | null; restaurantId: number; }
+interface Order {
+  id: number;
+  totalAmount: string;
+  status: string;
+  deliveryAddress: string | null;
+  createdAt: string;
+  estimatedDelivery: string | null;
+  user?: { id: number; name: string | null; email: string } | null;
+}
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
@@ -14,14 +22,18 @@ const statusColors: Record<string, string> = {
   archived: 'bg-gray-100 text-gray-500',
 };
 
-const statusSteps = ['pending', 'confirmed', 'preparing', 'ready', 'delivered'];
+const statusLabels: Record<string, string> = {
+  pending: 'Empfangen', confirmed: 'Bestätigt', preparing: 'Zubereitung',
+  ready: 'Bereit', delivered: 'Geliefert', cancelled: 'Storniert', archived: 'Archiviert',
+};
 
 type SortField = 'date' | 'amount' | 'status';
 type SortDir = 'asc' | 'desc';
 
 export default function OrdersPage() {
   const router = useRouter();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
+  const isRestaurant = user?.role === 'restaurant';
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortField, setSortField] = useState<SortField>('date');
@@ -75,10 +87,10 @@ export default function OrdersPage() {
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold">Meine Bestellungen</h1>
-        <Link href="/restaurants" className="text-blue-600">Weiter bestellen →</Link>
+        <h1 className="text-2xl font-bold">{isRestaurant ? 'Restaurant-Bestellungen' : 'Meine Bestellungen'}</h1>
+        {!isRestaurant && <Link href="/restaurants" className="text-blue-600">Weiter bestellen →</Link>}
       </div>
 
       <div className="flex gap-2 mb-4">
@@ -95,14 +107,13 @@ export default function OrdersPage() {
 
       {orders.length === 0 ? (
         <div className="text-center py-16">
-          <p className="text-gray-500 mb-4">Noch keine Bestellungen.</p>
-          <Link href="/restaurants" className="px-6 py-3 bg-blue-600 text-white rounded-lg">Restaurants entdecken</Link>
+          <p className="text-gray-500 mb-4">{isRestaurant ? 'Noch keine Bestellungen erhalten.' : 'Noch keine Bestellungen.'}</p>
+          {!isRestaurant && <Link href="/restaurants" className="px-6 py-3 bg-blue-600 text-white rounded-lg">Restaurants entdecken</Link>}
         </div>
       ) : (
         <div className="space-y-4">
           {sortedOrders.map((order) => {
-            const currentStep = statusSteps.indexOf(order.status);
-            const canCancel = order.status === 'pending' || order.status === 'confirmed';
+            const canCancel = !isRestaurant && (order.status === 'pending' || order.status === 'confirmed');
             const eta = order.estimatedDelivery ? new Date(order.estimatedDelivery) : null;
             const etaText = eta ? `Geschätzte Lieferung: ${eta.toLocaleString('de-DE')}` : null;
 
@@ -114,28 +125,21 @@ export default function OrdersPage() {
                     <p className="font-bold text-lg">{Number(order.totalAmount).toFixed(2)} €</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusColors[order.status]}`}>{order.status}</span>
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusColors[order.status]}`}>{statusLabels[order.status] || order.status}</span>
                     {canCancel && (
                       <button onClick={() => cancelOrder(order.id)} className="text-xs text-red-600 hover:underline">Stornieren</button>
                     )}
                   </div>
                 </div>
 
-                {etaText && order.status !== 'delivered' && order.status !== 'cancelled' && order.status !== 'archived' && (
-                  <p className="text-sm text-blue-600 font-medium mb-3">⏱️ {etaText}</p>
+                {isRestaurant && order.user && (
+                  <div className="mb-3 p-3 bg-gray-50 rounded">
+                    <p className="text-sm font-medium">👤 {order.user.name || order.user.email}</p>
+                  </div>
                 )}
 
-                {order.status !== 'cancelled' && order.status !== 'archived' && (
-                  <div className="mb-4">
-                    <div className="flex justify-between text-xs text-gray-400 mb-1">
-                      {statusSteps.map((s) => <span key={s} className={statusSteps.indexOf(s) <= currentStep ? 'text-blue-600 font-medium' : ''}>
-                        {s === 'pending' ? 'Empfangen' : s === 'confirmed' ? 'Bestätigt' : s === 'preparing' ? 'Zubereitung' : s === 'ready' ? 'Bereit' : 'Geliefert'}
-                      </span>)}
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-blue-600 h-2 rounded-full transition-all" style={{ width: order.status === 'cancelled' ? '0%' : `${(currentStep / (statusSteps.length - 1)) * 100}%` }} />
-                    </div>
-                  </div>
+                {etaText && order.status !== 'delivered' && order.status !== 'cancelled' && order.status !== 'archived' && (
+                  <p className="text-sm text-blue-600 font-medium mb-3">⏱️ {etaText}</p>
                 )}
 
                 {order.deliveryAddress && <p className="text-sm text-gray-600">📍 {order.deliveryAddress}</p>}
