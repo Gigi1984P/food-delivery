@@ -215,11 +215,11 @@ export default function RestaurantDashboard() {
       </div>
 
       <div className="flex gap-2 mb-6">
-        {(['orders', 'menu', 'settings'] as const).map((t) => (
+        {(['orders', 'menu'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'}`}
           >
-            {t === 'orders' ? `Bestellungen (${orders.length})` : t === 'menu' ? `Menü (${menuItems.length})` : 'Einstellungen'}
+            {t === 'orders' ? `Bestellungen (${orders.length})` : `Menü (${menuItems.length})`}
           </button>
         ))}
       </div>
@@ -301,46 +301,6 @@ export default function RestaurantDashboard() {
         </div>
       )}
 
-      {tab === 'settings' && (
-        <div className="space-y-6">
-          <div className="bg-white border rounded-lg p-6">
-            <h3 className="font-semibold mb-4">Restaurant-Bilder</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <ImageUploader label="Logo (Quadratisch)" currentUrl={restaurant.imageUrl} onUpload={(url) => updateRestaurantImage('imageUrl', url)} />
-              <ImageUploader label="Banner (Breit)" currentUrl={restaurant.bannerUrl} onUpload={(url) => updateRestaurantImage('bannerUrl', url)} />
-            </div>
-          </div>
-
-          <div className="bg-white border rounded-lg p-6">
-            <h3 className="font-semibold mb-4">Restaurant-Details</h3>
-            <div className="space-y-3">
-              <input value={settingsForm.description} onChange={e => setSettingsForm(f => ({ ...f, description: e.target.value }))} placeholder="Beschreibung" className="w-full border rounded px-3 py-2" />
-              <input value={settingsForm.address} onChange={e => setSettingsForm(f => ({ ...f, address: e.target.value }))} placeholder="Adresse" className="w-full border rounded px-3 py-2" />
-              <input value={settingsForm.phone} onChange={e => setSettingsForm(f => ({ ...f, phone: e.target.value }))} placeholder="Telefonnummer" className="w-full border rounded px-3 py-2" />
-              <div className="flex gap-2">
-                <div className="flex-1"><label className="text-sm text-gray-500">Lieferzeit Min. (Min)</label><input type="number" value={settingsForm.deliveryTimeMin} onChange={e => setSettingsForm(f => ({ ...f, deliveryTimeMin: Number(e.target.value) }))} className="w-full border rounded px-3 py-2" /></div>
-                <div className="flex-1"><label className="text-sm text-gray-500">Lieferzeit Max. (Min)</label><input type="number" value={settingsForm.deliveryTimeMax} onChange={e => setSettingsForm(f => ({ ...f, deliveryTimeMax: Number(e.target.value) }))} className="w-full border rounded px-3 py-2" /></div>
-              </div>
-              <button onClick={saveSettings} className="w-full py-2 bg-blue-600 text-white rounded-lg">Einstellungen speichern</button>
-            </div>
-          </div>
-
-          <div className="bg-white border rounded-lg p-6">
-            <h3 className="font-semibold mb-4">Öffnungszeiten</h3>
-            <div className="space-y-3">
-              {DAYS.map((day) => (
-                <div key={day.key} className="flex items-center gap-3">
-                  <span className="w-24 text-sm">{day.label}</span>
-                  <input type="time" value={openingHours[day.key]?.open || '09:00'} onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], open: e.target.value } }))} className="border rounded px-2 py-1" />
-                  <span className="text-gray-400">–</span>
-                  <input type="time" value={openingHours[day.key]?.close || '22:00'} onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], close: e.target.value } }))} className="border rounded px-2 py-1" />
-                </div>
-              ))}
-            </div>
-            <button onClick={saveOpeningHours} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">Öffnungszeiten speichern</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
