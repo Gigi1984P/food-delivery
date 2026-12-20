@@ -5,6 +5,7 @@ import { db, orders, orderItems, restaurants, users } from '@food-delivery/datab
 import { eq } from 'drizzle-orm';
 import { getStripe } from '@food-delivery/stripe';
 import { sendOrderConfirmation } from '@/lib/email';
+import { createNotification } from '@/lib/notifications';
 
 export async function POST(request: NextRequest) {
   const stripe = getStripe();
@@ -40,6 +41,17 @@ export async function POST(request: NextRequest) {
     const userRows = await db.select().from(users).where(eq(users.id, Number(userId)));
     if (userRows.length > 0) {
       await sendOrderConfirmation(userRows[0].email, order.id, String(order.totalAmount));
+    }
+
+    // Notification für Restaurant
+    const restaurantRows = await db.select().from(restaurants).where(eq(restaurants.id, Number(restaurantId)));
+    if (restaurantRows.length > 0) {
+      await createNotification(
+        'new_order',
+        `Neue Bestellung #${order.id}`,
+        `Eine neue Bestellung im Wert von ${Number(order.totalAmount).toFixed(2)} € wurde aufgegeben.`,
+        { orderId: order.id, restaurantId: Number(restaurantId) }
+      );
     }
   }
 

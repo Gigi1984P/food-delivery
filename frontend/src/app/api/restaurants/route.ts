@@ -1,15 +1,30 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants, users } from '@food-delivery/database';
+import { db, restaurants, reviews } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 export async function GET(request: NextRequest) {
   try {
-    // Optional: Admin sieht alle, Kunden nur approved + active
     const all = await db.select().from(restaurants);
-    return NextResponse.json({ success: true, data: all });
+    
+    // Durchschnittsbewertungen laden
+    const reviewStats = await db.select({
+      restaurantId: reviews.restaurantId,
+      avgRating: sql`AVG(${reviews.rating})`.mapWith(Number),
+      count: sql`COUNT(*)`.mapWith(Number),
+    }).from(reviews).groupBy(reviews.restaurantId);
+    
+    const statsMap = new Map(reviewStats.map(r => [r.restaurantId, r]));
+    
+    const enriched = all.map(r => ({
+      ...r,
+      avgRating: statsMap.get(r.id)?.avgRating || 0,
+      reviewCount: statsMap.get(r.id)?.count || 0,
+    }));
+    
+    return NextResponse.json({ success: true, data: enriched });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Restaurants konnten nicht geladen werden' }, { status: 500 });
   }

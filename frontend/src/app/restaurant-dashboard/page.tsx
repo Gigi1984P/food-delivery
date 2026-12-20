@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 import ImageUploader from '@/app/components/ImageUploader';
 
-interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; }
+interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; user: any; }
 interface Restaurant {
   id: number; name: string; isApproved: boolean; isActive: boolean;
   imageUrl: string | null; bannerUrl: string | null;
@@ -27,10 +27,11 @@ const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
   preparing: 'bg-orange-100 text-orange-800', ready: 'bg-purple-100 text-purple-800',
   delivered: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800',
+  archived: 'bg-gray-100 text-gray-500',
 };
 
 const nextStatus: Record<string, string | null> = {
-  pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'delivered', delivered: null, cancelled: null,
+  pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'delivered', delivered: null, cancelled: null, archived: null,
 };
 
 export default function RestaurantDashboard() {
@@ -41,6 +42,7 @@ export default function RestaurantDashboard() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [openingHours, setOpeningHours] = useState<Record<string, { open: string; close: string }>>({});
   const [tab, setTab] = useState<'orders' | 'menu' | 'settings'>('orders');
+  const [orderFilter, setOrderFilter] = useState<'active' | 'delivered' | 'cancelled' | 'all'>('active');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
@@ -173,6 +175,13 @@ export default function RestaurantDashboard() {
     } catch (e) { console.error(e); }
   }
 
+  const filteredOrders = orders.filter((o) => {
+    if (orderFilter === 'active') return ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status);
+    if (orderFilter === 'delivered') return o.status === 'delivered' || o.status === 'archived';
+    if (orderFilter === 'cancelled') return o.status === 'cancelled';
+    return true;
+  });
+
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   if (!restaurant) return (
@@ -217,26 +226,38 @@ export default function RestaurantDashboard() {
       </div>
 
       {tab === 'orders' && (
-        <div className="bg-white border rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr>
-            </thead>
-            <tbody className="divide-y">
-              {orders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
-                  <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
-                  <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
-                  <td className="px-4 py-3">
-                    {nextStatus[order.status] ? (
-                      <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)}
-                        className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">→ {nextStatus[order.status]}</button>
-                    ) : <span className="text-xs text-gray-400">Fertig</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <div className="flex gap-2 mb-4">
+            {(['active', 'delivered', 'cancelled', 'all'] as const).map((f) => (
+              <button key={f} onClick={() => setOrderFilter(f)}
+                className={`px-3 py-1 rounded text-sm ${orderFilter === f ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+              >
+                {f === 'active' ? 'Aktiv' : f === 'delivered' ? 'Abgeschlossen' : f === 'cancelled' ? 'Storniert' : 'Alle'}
+              </button>
+            ))}
+          </div>
+          <div className="bg-white border rounded-lg overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Kunde</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
+              <tbody className="divide-y">
+                {filteredOrders.map((order) => (
+                  <tr key={order.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
+                    <td className="px-4 py-3">{order.user?.name || order.user?.email || '–'}</td>
+                    <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
+                    <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
+                    <td className="px-4 py-3">
+                      {nextStatus[order.status] ? (
+                        <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)}
+                          className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+                        >→ {nextStatus[order.status]}</button>
+                      ) : <span className="text-xs text-gray-400">Fertig</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

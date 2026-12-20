@@ -8,7 +8,11 @@ interface Restaurant {
   id: number; name: string; description: string | null; address: string | null;
   imageUrl: string | null; deliveryRadiusKm: number | null;
   isApproved: boolean; isActive: boolean;
+  avgRating?: number; reviewCount?: number;
 }
+
+type SortField = 'name' | 'rating';
+type SortDir = 'asc' | 'desc';
 
 export default function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -16,6 +20,8 @@ export default function RestaurantsPage() {
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
   const { isLoggedIn } = useAuth();
 
   useEffect(() => {
@@ -38,13 +44,19 @@ export default function RestaurantsPage() {
   }, [isLoggedIn]);
 
   useEffect(() => {
-    const q = search.toLowerCase();
-    setFiltered(restaurants.filter(r =>
-      r.name.toLowerCase().includes(q) ||
-      (r.description?.toLowerCase() || '').includes(q) ||
-      (r.address?.toLowerCase() || '').includes(q)
-    ));
-  }, [search, restaurants]);
+    let result = restaurants.filter(r =>
+      r.name.toLowerCase().includes(search.toLowerCase()) ||
+      (r.description?.toLowerCase() || '').includes(search.toLowerCase()) ||
+      (r.address?.toLowerCase() || '').includes(search.toLowerCase())
+    );
+    result.sort((a, b) => {
+      let cmp = 0;
+      if (sortField === 'name') cmp = a.name.localeCompare(b.name);
+      if (sortField === 'rating') cmp = (b.avgRating || 0) - (a.avgRating || 0);
+      return sortDir === 'asc' ? -cmp : cmp;
+    });
+    setFiltered(result);
+  }, [search, restaurants, sortField, sortDir]);
 
   async function toggleFavorite(id: number) {
     const token = localStorage.getItem('token');
@@ -64,6 +76,15 @@ export default function RestaurantsPage() {
     } catch (e) { console.error(e); }
   }
 
+  function toggleSort(field: SortField) {
+    if (sortField === field) {
+      setSortDir(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDir('desc');
+    }
+  }
+
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
@@ -79,6 +100,15 @@ export default function RestaurantsPage() {
           />
           {search && <button onClick={() => setSearch('')} className="text-gray-400 hover:text-gray-600">✕</button>}
         </div>
+      </div>
+
+      <div className="flex gap-2 mb-4">
+        <button onClick={() => toggleSort('name')} className={`text-sm px-3 py-1 rounded ${sortField === 'name' ? 'bg-blue-600 text-white' : 'bg-gray-100'}`}>
+          Name {sortField === 'name' && (sortDir === 'asc' ? '↑' : '↓')}
+        </button>
+        <button onClick={() => toggleSort('rating')} className={`text-sm px-3 py-1 rounded ${sortField === 'rating' ? 'bg-blue-600 text-white' : 'bg-gray-100'}`}>
+          Bewertung {sortField === 'rating' && (sortDir === 'asc' ? '↑' : '↓')}
+        </button>
       </div>
 
       <p className="text-gray-500 mb-4">{filtered.length} {filtered.length === 1 ? 'Restaurant' : 'Restaurants'} gefunden</p>
@@ -99,8 +129,13 @@ export default function RestaurantsPage() {
               <div className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <Link href={`/restaurants/${r.id}`} className="text-lg font-semibold hover:text-blue-600">{r.name}</Link>
-                  <button onClick={() => toggleFavorite(r.id)} className="text-2xl">{favorites.has(r.id) ? '❤️' : '🤍'}</button>
+                  <button onClick={() => toggleFavorite(r.id)} className="text-2xl">
+                    {favorites.has(r.id) ? '❤️' : '🤍'}
+                  </button>
                 </div>
+                {r.avgRating && r.avgRating > 0 && (
+                  <p className="text-yellow-600 text-sm mb-1">⭐ {r.avgRating.toFixed(1)} ({r.reviewCount || 0} Bewertungen)</p>
+                )}
                 {r.description && <p className="text-gray-600 text-sm mb-2">{r.description}</p>}
                 {r.address && <p className="text-gray-500 text-sm">📍 {r.address}</p>}
                 {r.deliveryRadiusKm && <p className="text-gray-500 text-sm">🛵 {r.deliveryRadiusKm} km</p>}

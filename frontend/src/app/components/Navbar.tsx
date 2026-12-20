@@ -3,18 +3,19 @@
 import Link from 'next/link';
 import { useCart } from '@/app/cart/CartContext';
 import { useAuth } from '@/app/auth/AuthContext';
+import DarkModeToggle from './DarkModeToggle';
 
 export default function Navbar() {
   const { totalItems } = useCart();
   const { isLoggedIn, logout } = useAuth();
 
   return (
-    <nav className="bg-white border-b sticky top-0 z-50">
+    <nav className="bg-white dark:bg-gray-900 border-b dark:border-gray-700 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="text-xl font-bold text-blue-600">Food Delivery</Link>
+        <Link href="/" className="text-xl font-bold text-blue-600 dark:text-blue-400">Food Delivery</Link>
         <div className="flex gap-6 items-center">
-          <Link href="/restaurants" className="text-gray-700 hover:text-blue-600">Restaurants</Link>
-          <Link href="/cart" className="text-gray-700 hover:text-blue-600 relative">
+          <Link href="/restaurants" className="text-gray-700 dark:text-gray-300 hover:text-blue-600">Restaurants</Link>
+          <Link href="/cart" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 relative">
             🛒 Warenkorb
             {totalItems > 0 && (
               <span className="absolute -top-2 -right-4 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
@@ -22,10 +23,11 @@ export default function Navbar() {
               </span>
             )}
           </Link>
+          <DarkModeToggle />
           {isLoggedIn ? (
             <>
-              <Link href="/orders" className="text-gray-700 hover:text-blue-600 text-sm">Meine Bestellungen</Link>
-              <Link href="/profile" className="text-gray-700 hover:text-blue-600 text-sm">Profil</Link>
+              <Link href="/orders" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 text-sm">Meine Bestellungen</Link>
+              <Link href="/profile" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 text-sm">Profil</Link>
               <button onClick={logout} className="text-sm text-red-600 hover:text-red-800">Abmelden</button>
             </>
           ) : (
