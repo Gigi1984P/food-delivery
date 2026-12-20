@@ -4,6 +4,8 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import { CartProvider } from './cart/CartContext';
 import { AuthProvider } from './auth/AuthContext';
+import SidebarWrapper from './components/SidebarWrapper';
+import MainContent from './components/MainContent';
 
 export const metadata: Metadata = {
   title: 'Food Delivery',
@@ -21,7 +23,10 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <Navbar />
-            <main className="flex-1">{children}</main>
+            <div className="flex flex-1">
+              <SidebarWrapper />
+              <MainContent>{children}</MainContent>
+            </div>
             <Footer />
           </CartProvider>
         </AuthProvider>
