@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import ordersRouter from './routes/orders';
+import healthRouter from './routes/health';
+import { errorHandler } from './middleware/errorHandler';
 
 dotenv.config();
 
@@ -13,12 +15,11 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
+app.use('/health', healthRouter);
 app.use('/api/orders', ordersRouter);
 
+app.use(errorHandler);
+
 app.listen(PORT, () => {
-  console.log(`Backend API läuft auf http://localhost:${PORT}`);
+  console.log(`🚀 Backend API läuft auf http://localhost:${PORT}`);
 });
