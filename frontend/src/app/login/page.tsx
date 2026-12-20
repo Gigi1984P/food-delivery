@@ -26,7 +26,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        login(data.data.token, data.data.user);
+        login(data.data.user, data.data.token);
         // Rollenbasierte Weiterleitung
         if (data.data.user.role === 'admin') {
           router.push('/admin');
