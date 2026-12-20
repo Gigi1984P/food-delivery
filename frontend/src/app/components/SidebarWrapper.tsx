@@ -2,18 +2,12 @@
 
 import { useAuth } from '@/app/auth/AuthContext';
 import Sidebar from './Sidebar';
-import { useEffect, useState } from 'react';
 
 export default function SidebarWrapper() {
-  const { isLoggedIn } = useAuth();
-  const [mounted, setMounted] = useState(false);
+  const { isLoggedIn, isLoading } = useAuth();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Nie während SSR/Static-Prerender rendern (verhindert Hydration-Mismatch)
-  if (!mounted) return null;
+  // Warte bis Auth initialisiert ist
+  if (isLoading) return null;
   if (!isLoggedIn) return null;
 
   return <Sidebar />;

@@ -1,18 +1,13 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode } from 'react';
 import { useAuth } from '@/app/auth/AuthContext';
 
 export default function MainContent({ children }: { children: ReactNode }) {
-  const { isLoggedIn } = useAuth();
-  const [mounted, setMounted] = useState(false);
+  const { isLoggedIn, isLoading } = useAuth();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Während SSR nie Margin setzen – erst nach Hydratation entscheiden
-  const hasMargin = mounted && isLoggedIn;
+  // Warte bis Auth initialisiert ist, bevor Margin entschieden wird
+  const hasMargin = !isLoading && isLoggedIn;
 
   return (
     <main className={`flex-1 ${hasMargin ? 'lg:ml-64' : ''}`}>{children}</main>
