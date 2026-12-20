@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
+import bcryptjs from 'bcryptjs';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'fallback-secret-min-32-chars-long!');
 
@@ -19,13 +20,10 @@ export async function verifyToken(token: string) {
   }
 }
 
-export function hashPassword(password: string): string {
-  // In Produktion: bcrypt verwenden
-  // Hier: simples SHA-256 für Demo-Zwecke (NICHT für Produktion!)
-  const crypto = require('crypto');
-  return crypto.createHash('sha256').update(password + 'salt').digest('hex');
+export async function hashPassword(password: string): Promise<string> {
+  return bcryptjs.hash(password, 12);
 }
 
-export function verifyPassword(password: string, hash: string): boolean {
-  return hashPassword(password) === hash;
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  return bcryptjs.compare(password, hash);
 }

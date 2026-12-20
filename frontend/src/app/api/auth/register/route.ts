@@ -16,7 +16,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Prüfen ob User existiert
     const existing = await db.select().from(users).where(eq(users.email, email));
     if (existing.length > 0) {
       return NextResponse.json(
@@ -25,7 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const passwordHash = hashPassword(password);
+    const passwordHash = await hashPassword(password);
 
     const [user] = await db
       .insert(users)

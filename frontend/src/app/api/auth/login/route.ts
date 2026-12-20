@@ -25,7 +25,8 @@ export async function POST(request: NextRequest) {
     }
 
     const user = userRows[0];
-    if (!verifyPassword(password, user.passwordHash)) {
+    const isValid = await verifyPassword(password, user.passwordHash);
+    if (!isValid) {
       return NextResponse.json(
         { success: false, error: 'Ungültige Anmeldedaten' },
         { status: 401 }

@@ -32,30 +32,58 @@ const statusColors: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
+const nextStatus: Record<string, string | null> = {
+  pending: 'confirmed',
+  confirmed: 'preparing',
+  preparing: 'ready',
+  ready: 'delivered',
+  delivered: null,
+  cancelled: null,
+};
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [statsRes, ordersRes] = await Promise.all([
-          fetch('/api/admin/stats'),
-          fetch('/api/admin/orders'),
-        ]);
-        const statsData = await statsRes.json();
-        const ordersData = await ordersRes.json();
-        if (statsData.success) setStats(statsData.data);
-        if (ordersData.success) setOrders(ordersData.data);
-      } catch (e) {
-        console.error('Failed to load admin data:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
     loadData();
   }, []);
+
+  async function loadData() {
+    try {
+      const [statsRes, ordersRes] = await Promise.all([
+        fetch('/api/admin/stats'),
+        fetch('/api/admin/orders'),
+      ]);
+      const statsData = await statsRes.json();
+      const ordersData = await ordersRes.json();
+      if (statsData.success) setStats(statsData.data);
+      if (ordersData.success) setOrders(ordersData.data);
+    } catch (e) {
+      console.error('Failed to load admin data:', e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function updateStatus(orderId: number, newStatus: string) {
+    try {
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+        );
+      }
+    } catch (e) {
+      console.error('Status update failed:', e);
+    }
+  }
 
   if (loading) {
     return (
@@ -103,7 +131,7 @@ export default function AdminDashboard() {
                     <th className="px-4 py-3 text-left font-medium">Status</th>
                     <th className="px-4 py-3 text-left font-medium">Adresse</th>
                     <th className="px-4 py-3 text-left font-medium">Datum</th>
-                    <th className="px-4 py-3 text-left font-medium">Gerichte</th>
+                    <th className="px-4 py-3 text-left font-medium">Aktion</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -123,7 +151,16 @@ export default function AdminDashboard() {
                         {new Date(order.createdAt).toLocaleDateString('de-DE')}
                       </td>
                       <td className="px-4 py-3">
-                        {order.items?.length || 0} Gerichte
+                        {nextStatus[order.status] ? (
+                          <button
+                            onClick={() => updateStatus(order.id, nextStatus[order.status]!)}
+                            className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                          >
+                            → {nextStatus[order.status]}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400">Abgeschlossen</span>
+                        )}
                       </td>
                     </tr>
                   ))}
