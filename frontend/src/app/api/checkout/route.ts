@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Ungültiger Token' }, { status: 401 });
     }
 
-    const { restaurantId, items, deliveryAddress } = await request.json();
+    const { restaurantId, items, deliveryAddress, userAddressId } = await request.json();
     const restaurantRows = await db.select().from(restaurants).where(eq(restaurants.id, Number(restaurantId)));
     if (restaurantRows.length === 0) {
       return NextResponse.json({ success: false, error: 'Restaurant nicht gefunden' }, { status: 404 });
@@ -36,6 +36,11 @@ export async function POST(request: NextRequest) {
 
     const userRows = await db.select().from(users).where(eq(users.id, Number(payload.userId)));
     const user = userRows[0];
+
+    // Lieferzeit schätzen
+    const now = new Date();
+    const deliveryTimeMin = restaurant.deliveryTimeMin || 30;
+    const estimatedDelivery = new Date(now.getTime() + deliveryTimeMin * 60000);
 
     const stripe = getStripe();
     if (!stripe) {
@@ -73,6 +78,8 @@ export async function POST(request: NextRequest) {
         userId: String(payload.userId),
         restaurantId: String(restaurantId),
         deliveryAddress: deliveryAddress || '',
+        estimatedDelivery: estimatedDelivery.toISOString(),
+        userPhone: user.phone || '',
       },
     });
 

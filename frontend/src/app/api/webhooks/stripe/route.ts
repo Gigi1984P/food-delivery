@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as any;
-    const { userId, restaurantId, deliveryAddress } = session.metadata || {};
+    const { userId, restaurantId, deliveryAddress, estimatedDelivery, userPhone } = session.metadata || {};
 
     const [order] = await db.insert(orders).values({
       userId: Number(userId),
@@ -31,6 +31,9 @@ export async function POST(request: NextRequest) {
       totalAmount: String(session.amount_total ? session.amount_total / 100 : 0),
       deliveryAddress,
       stripePaymentIntentId: session.payment_intent,
+      estimatedDelivery: estimatedDelivery ? new Date(estimatedDelivery) : null,
+      userPhone: userPhone || null,
+      paymentStatus: 'paid',
     }).returning();
 
     // E-Mail

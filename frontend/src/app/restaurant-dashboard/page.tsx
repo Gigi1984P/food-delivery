@@ -7,7 +7,13 @@ import { useAuth } from '@/app/auth/AuthContext';
 import ImageUploader from '@/app/components/ImageUploader';
 
 interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; }
-interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; imageUrl: string | null; bannerUrl: string | null; }
+interface Restaurant {
+  id: number; name: string; isApproved: boolean; isActive: boolean;
+  imageUrl: string | null; bannerUrl: string | null;
+  address: string | null; phone: string | null;
+  deliveryTimeMin: number | null; deliveryTimeMax: number | null;
+  description: string | null;
+}
 interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; imageUrl: string | null; }
 
 const DAYS = [
@@ -39,6 +45,7 @@ export default function RestaurantDashboard() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
   const [menuImageUrl, setMenuImageUrl] = useState('');
+  const [settingsForm, setSettingsForm] = useState({ address: '', phone: '', description: '', deliveryTimeMin: 30, deliveryTimeMax: 60 });
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -56,6 +63,13 @@ export default function RestaurantDashboard() {
         setRestaurant(data.data.restaurant);
         setOrders(data.data.orders || []);
         setMenuItems(data.data.menuItems || []);
+        setSettingsForm({
+          address: data.data.restaurant.address || '',
+          phone: data.data.restaurant.phone || '',
+          description: data.data.restaurant.description || '',
+          deliveryTimeMin: data.data.restaurant.deliveryTimeMin || 30,
+          deliveryTimeMax: data.data.restaurant.deliveryTimeMax || 60,
+        });
         if (data.data.restaurant.openingHours) {
           const oh = Array.isArray(data.data.restaurant.openingHours) ? data.data.restaurant.openingHours : [];
           const map: Record<string, { open: string; close: string }> = {};
@@ -65,6 +79,23 @@ export default function RestaurantDashboard() {
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function saveSettings() {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(settingsForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('Einstellungen gespeichert!');
+        setRestaurant(prev => prev ? { ...prev, ...settingsForm } : prev);
+      }
+    } catch (e) { console.error(e); }
   }
 
   async function saveOpeningHours() {
@@ -77,8 +108,7 @@ export default function RestaurantDashboard() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ openingHours: hours }),
       });
-      const data = await res.json();
-      if (data.success) alert('Öffnungszeiten gespeichert!');
+      if (res.ok) alert('Öffnungszeiten gespeichert!');
     } catch (e) { console.error(e); }
   }
 
@@ -189,7 +219,8 @@ export default function RestaurantDashboard() {
       {tab === 'orders' && (
         <div className="bg-white border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
+            <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr>
+            </thead>
             <tbody className="divide-y">
               {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
@@ -261,28 +292,32 @@ export default function RestaurantDashboard() {
           </div>
 
           <div className="bg-white border rounded-lg p-6">
+            <h3 className="font-semibold mb-4">Restaurant-Details</h3>
+            <div className="space-y-3">
+              <input value={settingsForm.description} onChange={e => setSettingsForm(f => ({ ...f, description: e.target.value }))} placeholder="Beschreibung" className="w-full border rounded px-3 py-2" />
+              <input value={settingsForm.address} onChange={e => setSettingsForm(f => ({ ...f, address: e.target.value }))} placeholder="Adresse" className="w-full border rounded px-3 py-2" />
+              <input value={settingsForm.phone} onChange={e => setSettingsForm(f => ({ ...f, phone: e.target.value }))} placeholder="Telefonnummer" className="w-full border rounded px-3 py-2" />
+              <div className="flex gap-2">
+                <div className="flex-1"><label className="text-sm text-gray-500">Lieferzeit Min. (Min)</label><input type="number" value={settingsForm.deliveryTimeMin} onChange={e => setSettingsForm(f => ({ ...f, deliveryTimeMin: Number(e.target.value) }))} className="w-full border rounded px-3 py-2" /></div>
+                <div className="flex-1"><label className="text-sm text-gray-500">Lieferzeit Max. (Min)</label><input type="number" value={settingsForm.deliveryTimeMax} onChange={e => setSettingsForm(f => ({ ...f, deliveryTimeMax: Number(e.target.value) }))} className="w-full border rounded px-3 py-2" /></div>
+              </div>
+              <button onClick={saveSettings} className="w-full py-2 bg-blue-600 text-white rounded-lg">Einstellungen speichern</button>
+            </div>
+          </div>
+
+          <div className="bg-white border rounded-lg p-6">
             <h3 className="font-semibold mb-4">Öffnungszeiten</h3>
             <div className="space-y-3">
               {DAYS.map((day) => (
                 <div key={day.key} className="flex items-center gap-3">
                   <span className="w-24 text-sm">{day.label}</span>
-                  <input
-                    type="time"
-                    value={openingHours[day.key]?.open || '09:00'}
-                    onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], open: e.target.value } }))}
-                    className="border rounded px-2 py-1"
-                  />
+                  <input type="time" value={openingHours[day.key]?.open || '09:00'} onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], open: e.target.value } }))} className="border rounded px-2 py-1" />
                   <span className="text-gray-400">–</span>
-                  <input
-                    type="time"
-                    value={openingHours[day.key]?.close || '22:00'}
-                    onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], close: e.target.value } }))}
-                    className="border rounded px-2 py-1"
-                  />
+                  <input type="time" value={openingHours[day.key]?.close || '22:00'} onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], close: e.target.value } }))} className="border rounded px-2 py-1" />
                 </div>
               ))}
             </div>
-            <button onClick={saveOpeningHours} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">Speichern</button>
+            <button onClick={saveOpeningHours} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">Öffnungszeiten speichern</button>
           </div>
         </div>
       )}

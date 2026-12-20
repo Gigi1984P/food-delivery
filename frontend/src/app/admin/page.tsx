@@ -5,32 +5,45 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 
-interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; user: any; restaurant: any; }
+interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; user: any; restaurant: any; paymentStatus: string | null; }
 interface Restaurant { id: number; name: string; isActive: boolean; isApproved: boolean; createdAt: string; }
 interface User { id: number; email: string; name: string | null; role: string; createdAt: string; }
 interface Coupon { id: number; code: string; discountPercent: number; validUntil: string; usageCount: number | null; maxUsage: number | null; active: boolean; }
+interface Notification { id: number; type: string; title: string; message: string | null; read: boolean; createdAt: string; }
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
   preparing: 'bg-orange-100 text-orange-800', ready: 'bg-purple-100 text-purple-800',
   delivered: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800',
+  archived: 'bg-gray-100 text-gray-500',
+};
+
+const paymentColors: Record<string, string> = {
+  pending: 'text-yellow-600', paid: 'text-green-600', failed: 'text-red-600', refunded: 'text-gray-500',
 };
 
 const nextStatus: Record<string, string | null> = {
-  pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'delivered', delivered: null, cancelled: null,
+  pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'delivered', delivered: null, cancelled: null, archived: null,
 };
 
 export default function AdminDashboard() {
   const router = useRouter();
   const { isLoggedIn } = useAuth();
-  const [tab, setTab] = useState<'orders' | 'restaurants' | 'users' | 'stats' | 'coupons'>('orders');
+  const [tab, setTab] = useState<'orders' | 'restaurants' | 'users' | 'stats' | 'coupons' | 'notifications'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCouponForm, setShowCouponForm] = useState(false);
   const [couponForm, setCouponForm] = useState({ code: '', discountPercent: 10, validUntil: '', maxUsage: 100 });
+  
+  // Pagination
+  const [orderPage, setOrderPage] = useState(1);
+  const [restaurantPage, setRestaurantPage] = useState(1);
+  const [userPage, setUserPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -42,19 +55,47 @@ export default function AdminDashboard() {
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
     try {
-      const [oRes, rRes, uRes, cRes] = await Promise.all([
+      const [oRes, rRes, uRes, cRes, nRes] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
         fetch('/api/restaurants', { headers }),
         fetch('/api/admin/users', { headers }),
         fetch('/api/coupons', { headers }),
+        fetch('/api/notifications', { headers }),
       ]);
-      const [oData, rData, uData, cData] = await Promise.all([oRes.json(), rRes.json(), uRes.json(), cRes.json()]);
+      const [oData, rData, uData, cData, nData] = await Promise.all([oRes.json(), rRes.json(), uRes.json(), cRes.json(), nRes.json()]);
       if (oData.success) setOrders(oData.data);
       if (rData.success) setRestaurants(rData.data);
       if (uData.success) setUsers(uData.data);
       if (cData.success) setCoupons(cData.data);
+      if (nData.success) setNotifications(nData.data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function archiveOrder(orderId: number) {
+    if (!confirm('Bestellung archivieren?')) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: 'archived' }),
+      });
+      const data = await res.json();
+      if (data.success) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'archived' } : o));
+    } catch (e) { console.error(e); }
+  }
+
+  async function markNotificationRead(id: number) {
+    const token = localStorage.getItem('token');
+    try {
+      await fetch('/api/notifications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id }),
+      });
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    } catch (e) { console.error(e); }
   }
 
   async function createCoupon(e: React.FormEvent) {
@@ -114,20 +155,26 @@ export default function AdminDashboard() {
     } catch (e) { console.error(e); }
   }
 
-  const totalRevenue = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + Number(o.totalAmount), 0);
+  // Pagination helpers
+  const paginate = (items: any[], page: number) => items.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const totalPages = (items: any[]) => Math.ceil(items.length / ITEMS_PER_PAGE);
+
+  const totalRevenue = orders.filter(o => o.status !== 'cancelled' && o.status !== 'archived').reduce((s, o) => s + Number(o.totalAmount), 0);
   const deliveredCount = orders.filter(o => o.status === 'delivered').length;
   const pendingCount = orders.filter(o => o.status === 'pending').length;
-  const avgOrder = orders.length > 0 ? (totalRevenue / orders.length).toFixed(2) : '0.00';
+  const avgOrder = orders.filter(o => o.status !== 'archived').length > 0 ? (totalRevenue / orders.filter(o => o.status !== 'archived').length).toFixed(2) : '0.00';
 
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (6 - i));
     return d.toISOString().split('T')[0];
   });
   const dailyRevenue = last7Days.map((day) => {
-    const sum = orders.filter(o => o.createdAt.startsWith(day) && o.status !== 'cancelled').reduce((s, o) => s + Number(o.totalAmount), 0);
+    const sum = orders.filter(o => o.createdAt.startsWith(day) && o.status !== 'cancelled' && o.status !== 'archived').reduce((s, o) => s + Number(o.totalAmount), 0);
     return { day: day.slice(5), sum };
   });
   const maxDaily = Math.max(...dailyRevenue.map((d) => d.sum), 1);
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   if (loading) return <div className="min-h-screen bg-gray-50 flex items-center justify-center"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
@@ -142,11 +189,14 @@ export default function AdminDashboard() {
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         <div className="flex gap-2 mb-6 flex-wrap">
-          {(['orders', 'restaurants', 'users', 'stats', 'coupons'] as const).map((t) => (
+          {(['orders', 'restaurants', 'users', 'stats', 'coupons', 'notifications'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'}`}
+              className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'} relative`}
             >
-              {t === 'orders' ? 'Bestellungen' : t === 'restaurants' ? 'Restaurants' : t === 'users' ? 'User' : t === 'stats' ? 'Statistiken' : 'Coupons'}
+              {t === 'orders' ? 'Bestellungen' : t === 'restaurants' ? 'Restaurants' : t === 'users' ? 'User' : t === 'stats' ? 'Statistiken' : t === 'coupons' ? 'Coupons' : 'Benachrichtigungen'}
+              {t === 'notifications' && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{unreadCount}</span>
+              )}
             </button>
           ))}
         </div>
@@ -171,6 +221,31 @@ export default function AdminDashboard() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+
+        {tab === 'notifications' && (
+          <div className="bg-white border rounded-lg overflow-hidden">
+            {notifications.length === 0 ? (
+              <p className="p-8 text-center text-gray-500">Keine Benachrichtigungen.</p>
+            ) : (
+              <div className="divide-y">
+                {notifications.map((n) => (
+                  <div key={n.id} className={`p-4 ${n.read ? 'bg-gray-50' : 'bg-blue-50'}`}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{n.title}</p>
+                        {n.message && <p className="text-sm text-gray-600">{n.message}</p>}
+                        <p className="text-xs text-gray-400">{new Date(n.createdAt).toLocaleString('de-DE')}</p>
+                      </div>
+                      {!n.read && (
+                        <button onClick={() => markNotificationRead(n.id)} className="text-xs px-3 py-1 bg-blue-600 text-white rounded">Als gelesen markieren</button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -211,73 +286,99 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* orders, restaurants, users tabs identisch wie vorher */}
         {tab === 'orders' && (
-          <div className="bg-white border rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100">
-                  <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Kunde</th><th className="px-4 py-3 text-left">Restaurant</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr>
-                </thead>
-                <tbody className="divide-y">
-                  {orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
-                      <td className="px-4 py-3">{order.user?.name || order.user?.email || '–'}</td>
-                      <td className="px-4 py-3">{order.restaurant?.name || '–'}</td>
-                      <td className="px-4 py-3 font-medium">{Number(order.totalAmount).toFixed(2)} €</td>
-                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
-                      <td className="px-4 py-3">{nextStatus[order.status] ? <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)} className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">→ {nextStatus[order.status]}</button> : <span className="text-xs text-gray-400">Abgeschlossen</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div>
+            <div className="bg-white border rounded-lg overflow-hidden mb-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100">
+                    <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Kunde</th><th className="px-4 py-3 text-left">Restaurant</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Zahlung</th><th className="px-4 py-3 text-left">Aktion</th></tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {paginate(orders, orderPage).map((order) => (
+                      <tr key={order.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
+                        <td className="px-4 py-3">{order.user?.name || order.user?.email || '–'}</td>
+                        <td className="px-4 py-3">{order.restaurant?.name || '–'}</td>
+                        <td className="px-4 py-3 font-medium">{Number(order.totalAmount).toFixed(2)} €</td>
+                        <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
+                        <td className="px-4 py-3"><span className={`text-xs font-medium ${paymentColors[order.paymentStatus || 'pending']}`}>{order.paymentStatus || 'pending'}</span></td>
+                        <td className="px-4 py-3">
+                          <div className="flex gap-1">
+                            {nextStatus[order.status] ? <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)} className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">→ {nextStatus[order.status]}</button> : <span className="text-xs text-gray-400">Abgeschlossen</span>}
+                            {order.status === 'delivered' && <button onClick={() => archiveOrder(order.id)} className="text-xs px-2 py-1 bg-gray-200 text-gray-600 rounded hover:bg-gray-300">Archivieren</button>}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="flex items-center justify-center gap-4">
+              <button onClick={() => setOrderPage(p => Math.max(1, p - 1))} disabled={orderPage === 1} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">← Vorherige</button>
+              <span className="text-sm">Seite {orderPage} von {totalPages(orders)}</span>
+              <button onClick={() => setOrderPage(p => Math.min(totalPages(orders), p + 1))} disabled={orderPage >= totalPages(orders)} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">Nächste →</button>
             </div>
           </div>
         )}
 
         {tab === 'restaurants' && (
-          <div className="bg-white border rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Name</th><th className="px-4 py-3 text-left">Freigabe</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
-                <tbody className="divide-y">
-                  {restaurants.map((r) => (
-                    <tr key={r.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">#{r.id}</td>
-                      <td className="px-4 py-3">{r.name}</td>
-                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${r.isApproved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{r.isApproved ? 'Freigegeben' : 'Ausstehend'}</span></td>
-                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${r.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{r.isActive ? 'Aktiv' : 'Deaktiviert'}</span></td>
-                      <td className="px-4 py-3">
-                        <div className="flex gap-2">
-                          {!r.isApproved && <button onClick={() => approveRestaurant(r.id)} className="text-xs px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700">Freigeben</button>}
-                          <button onClick={() => toggleRestaurant(r.id, r.isActive)} className="text-xs px-3 py-1 border rounded hover:bg-gray-100">{r.isActive ? 'Deaktivieren' : 'Aktivieren'}</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div>
+            <div className="bg-white border rounded-lg overflow-hidden mb-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Name</th><th className="px-4 py-3 text-left">Freigabe</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
+                  <tbody className="divide-y">
+                    {paginate(restaurants, restaurantPage).map((r) => (
+                      <tr key={r.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3">#{r.id}</td>
+                        <td className="px-4 py-3">{r.name}</td>
+                        <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${r.isApproved ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>{r.isApproved ? 'Freigegeben' : 'Ausstehend'}</span></td>
+                        <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${r.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{r.isActive ? 'Aktiv' : 'Deaktiviert'}</span></td>
+                        <td className="px-4 py-3">
+                          <div className="flex gap-2">
+                            {!r.isApproved && <button onClick={() => approveRestaurant(r.id)} className="text-xs px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700">Freigeben</button>}
+                            <button onClick={() => toggleRestaurant(r.id, r.isActive)} className="text-xs px-3 py-1 border rounded hover:bg-gray-100">{r.isActive ? 'Deaktivieren' : 'Aktivieren'}</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="flex items-center justify-center gap-4">
+              <button onClick={() => setRestaurantPage(p => Math.max(1, p - 1))} disabled={restaurantPage === 1} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">← Vorherige</button>
+              <span className="text-sm">Seite {restaurantPage} von {totalPages(restaurants)}</span>
+              <button onClick={() => setRestaurantPage(p => Math.min(totalPages(restaurants), p + 1))} disabled={restaurantPage >= totalPages(restaurants)} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">Nächste →</button>
             </div>
           </div>
         )}
 
         {tab === 'users' && (
-          <div className="bg-white border rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Name</th><th className="px-4 py-3 text-left">E-Mail</th><th className="px-4 py-3 text-left">Rolle</th></tr></thead>
-                <tbody className="divide-y">
-                  {users.map((u) => (
-                    <tr key={u.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">#{u.id}</td>
-                      <td className="px-4 py-3">{u.name || '–'}</td>
-                      <td className="px-4 py-3">{u.email}</td>
-                      <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : u.role === 'restaurant' ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-800'}`}>{u.role}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div>
+            <div className="bg-white border rounded-lg overflow-hidden mb-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Name</th><th className="px-4 py-3 text-left">E-Mail</th><th className="px-4 py-3 text-left">Rolle</th></tr></thead>
+                  <tbody className="divide-y">
+                    {paginate(users, userPage).map((u) => (
+                      <tr key={u.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3">#{u.id}</td>
+                        <td className="px-4 py-3">{u.name || '–'}</td>
+                        <td className="px-4 py-3">{u.email}</td>
+                        <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : u.role === 'restaurant' ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-800'}`}>{u.role}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="flex items-center justify-center gap-4">
+              <button onClick={() => setUserPage(p => Math.max(1, p - 1))} disabled={userPage === 1} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">← Vorherige</button>
+              <span className="text-sm">Seite {userPage} von {totalPages(users)}</span>
+              <button onClick={() => setUserPage(p => Math.min(totalPages(users), p + 1))} disabled={userPage >= totalPages(users)} className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">Nächste →</button>
             </div>
           </div>
         )}

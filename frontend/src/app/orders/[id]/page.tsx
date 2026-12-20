@@ -7,6 +7,7 @@ import Link from 'next/link';
 interface OrderDetail {
   id: number; totalAmount: string; status: string; deliveryAddress: string | null;
   createdAt: string; updatedAt: string; shippingFee: string | null;
+  paymentStatus: string | null; estimatedDelivery: string | null; userPhone: string | null;
   items: any[]; restaurant: any; user: any;
 }
 
@@ -14,6 +15,11 @@ const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
   preparing: 'bg-orange-100 text-orange-800', ready: 'bg-purple-100 text-purple-800',
   delivered: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800',
+  archived: 'bg-gray-100 text-gray-500',
+};
+
+const paymentColors: Record<string, string> = {
+  pending: 'text-yellow-600', paid: 'text-green-600', failed: 'text-red-600', refunded: 'text-gray-500',
 };
 
 export default function OrderDetailPage() {
@@ -33,6 +39,10 @@ export default function OrderDetailPage() {
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
   if (!order) return <div className="text-center py-20"><p>Bestellung nicht gefunden.</p><Link href="/orders" className="text-blue-600">← Zurück</Link></div>;
 
+  const estimatedDelivery = order.estimatedDelivery
+    ? new Date(order.estimatedDelivery).toLocaleString('de-DE')
+    : null;
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
@@ -51,6 +61,20 @@ export default function OrderDetailPage() {
 
         {order.restaurant && <div className="mb-4"><p className="text-sm text-gray-500">Restaurant</p><p className="font-medium">{order.restaurant.name}</p></div>}
         {order.deliveryAddress && <div className="mb-4"><p className="text-sm text-gray-500">Lieferadresse</p><p>{order.deliveryAddress}</p></div>}
+        {order.userPhone && <div className="mb-4"><p className="text-sm text-gray-500">Telefon</p><p>{order.userPhone}</p></div>}
+        
+        <div className="flex gap-6 mb-4">
+          <div>
+            <p className="text-sm text-gray-500">Zahlungsstatus</p>
+            <p className={`font-medium ${paymentColors[order.paymentStatus || 'pending']}`}>{order.paymentStatus || 'pending'}</p>
+          </div>
+          {estimatedDelivery && (
+            <div>
+              <p className="text-sm text-gray-500">Geschätzte Lieferung</p>
+              <p className="font-medium">{estimatedDelivery}</p>
+            </div>
+          )}
+        </div>
       </div>
 
       <h2 className="text-lg font-semibold mb-4">Bestellte Gerichte</h2>

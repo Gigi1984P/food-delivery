@@ -21,21 +21,42 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ label: '', street: '', city: '', zipCode: '' });
+  const [phone, setPhone] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
-    loadAddresses();
+    loadData();
   }, [isLoggedIn, router]);
 
-  async function loadAddresses() {
+  async function loadData() {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      const res = await fetch('/api/me/addresses', { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
-      if (data.success) setAddresses(data.data);
+      const [addrRes, userRes] = await Promise.all([
+        fetch('/api/me/addresses', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const [addrData, userData] = await Promise.all([addrRes.json(), userRes.json()]);
+      if (addrData.success) setAddresses(addrData.data);
+      if (userData.success) setPhone(userData.data.phone || '');
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function savePhone() {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    setSavingPhone(true);
+    try {
+      const res = await fetch('/api/me/phone', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ phone }),
+      });
+      if (res.ok) alert('Telefonnummer gespeichert');
+    } catch (e) { console.error(e); }
+    finally { setSavingPhone(false); }
   }
 
   async function addAddress(e: React.FormEvent) {
@@ -70,7 +91,20 @@ export default function ProfilePage() {
         <h2 className="text-lg font-semibold mb-2">Kontaktdaten</h2>
         <p><span className="text-gray-500">Name:</span> {user?.name || '–'}</p>
         <p><span className="text-gray-500">E-Mail:</span> {user?.email}</p>
-        <p><span className="text-gray-500">Rolle:</span> {user?.role}</p>
+        <div className="mt-3">
+          <label className="block text-sm text-gray-500 mb-1">Telefonnummer</label>
+          <div className="flex gap-2">
+            <input
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              placeholder="z.B. +49 123 456789"
+              className="flex-1 border rounded-lg px-3 py-2"
+            />
+            <button onClick={savePhone} disabled={savingPhone} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
+              {savingPhone ? 'Speichern...' : 'Speichern'}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="bg-white border rounded-lg p-6">
