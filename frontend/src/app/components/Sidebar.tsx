@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 
 interface NavItem {
@@ -19,7 +19,8 @@ const customerNav: NavItem[] = [
 ];
 
 const restaurantNav: NavItem[] = [
-  { label: 'Dashboard', href: '/restaurant-dashboard', icon: '📊' },
+  { label: 'Bestellungen', href: '/restaurant-dashboard', icon: '📊' },
+  { label: 'Mein Menü', href: '/restaurant-dashboard?tab=menu', icon: '🍴' },
   { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
   { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
@@ -34,6 +35,7 @@ const adminNav: NavItem[] = [
 export default function Sidebar() {
   const { user, logout, isLoggedIn } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -45,6 +47,26 @@ export default function Sidebar() {
   let navItems = customerNav;
   if (user?.role === 'restaurant') navItems = restaurantNav;
   if (user?.role === 'admin') navItems = adminNav;
+
+  function isItemActive(item: NavItem): boolean {
+    const itemPath = item.href.split('?')[0];
+    const itemParams = item.href.includes('?') ? new URLSearchParams(item.href.split('?')[1]) : new URLSearchParams();
+    
+    // Base pathname match
+    if (pathname !== itemPath && !pathname.startsWith(itemPath + '/')) return false;
+    
+    // If item has query params, check them
+    for (const [key, value] of itemParams.entries()) {
+      if (searchParams.get(key) !== value) return false;
+    }
+    
+    // Special case: /restaurant-dashboard Bestellungen should NOT be active when tab=menu
+    if (itemPath === '/restaurant-dashboard' && !itemParams.get('tab')) {
+      if (searchParams.get('tab') === 'menu') return false;
+    }
+    
+    return true;
+  }
 
   return (
     <>
@@ -91,7 +113,7 @@ export default function Sidebar() {
           {/* Navigation */}
           <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
             {navItems.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+              const isActive = isItemActive(item);
               return (
                 <Link
                   key={item.href}

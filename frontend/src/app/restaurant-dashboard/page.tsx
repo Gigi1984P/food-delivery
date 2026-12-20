@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 import ImageUploader from '@/app/components/ImageUploader';
 
@@ -36,12 +36,13 @@ const nextStatus: Record<string, string | null> = {
 
 export default function RestaurantDashboard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isLoggedIn, user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [openingHours, setOpeningHours] = useState<Record<string, { open: string; close: string }>>({});
-  const [tab, setTab] = useState<'orders' | 'menu' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu'>((searchParams.get('tab') as 'orders' | 'menu') || 'orders');
   const [orderFilter, setOrderFilter] = useState<'active' | 'delivered' | 'cancelled' | 'all'>('active');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
