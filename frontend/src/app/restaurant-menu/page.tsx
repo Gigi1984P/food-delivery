@@ -60,7 +60,7 @@ export default function RestaurantMenuPage() {
         layout: 'fitColumns',
         responsiveLayout: 'hide',
         columns: [
-          { title: 'ID', field: 'id', width: 60, hozAlign: 'center' },
+          { title: 'ID', field: 'id', width: 60, hozAlign: 'center', editor: false },
           { 
             title: 'Bild', 
             field: 'imageUrl', 
@@ -71,14 +71,15 @@ export default function RestaurantMenuPage() {
               return val ? '<img src="' + val + '" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">' : '–';
             }
           },
-          { title: 'Name', field: 'name', minWidth: 150 },
-          { title: 'Beschreibung', field: 'description', minWidth: 200, formatter: 'textarea' },
-          { title: 'Kategorie', field: 'category', width: 120 },
+          { title: 'Name', field: 'name', minWidth: 150, editor: 'input' },
+          { title: 'Beschreibung', field: 'description', minWidth: 200, editor: 'input' },
+          { title: 'Kategorie', field: 'category', width: 120, editor: 'input' },
           { 
             title: 'Preis', 
             field: 'price', 
             width: 100,
             hozAlign: 'right',
+            editor: 'number',
             formatter: (cell: any) => Number(cell.getValue()).toFixed(2) + ' €'
           },
           { 
@@ -110,6 +111,12 @@ export default function RestaurantMenuPage() {
             }
           },
         ],
+        cellEdited: (cell: any) => {
+          const row = cell.getRow().getData();
+          const field = cell.getField();
+          const value = cell.getValue();
+          updateMenuItemField(row.id, field, value);
+        },
         pagination: true,
         paginationSize: 10,
         paginationSizeSelector: [5, 10, 20, 50],
@@ -144,6 +151,22 @@ export default function RestaurantMenuPage() {
     finally { setLoading(false); }
   }
 
+  async function updateMenuItemField(id: number, field: string, value: any) {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch('/api/restaurants/' + restaurant.id + '/menu/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ [field]: value }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMenuItems(prev => prev.map(m => m.id === id ? { ...m, [field]: value } : m));
+      }
+    } catch (e) { console.error(e); }
+  }
+
   async function addMenuItem(e: React.FormEvent) {
     e.preventDefault();
     if (!restaurant) return;
@@ -165,19 +188,7 @@ export default function RestaurantMenuPage() {
   }
 
   async function toggleMenuItem(id: number, current: boolean) {
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch('/api/restaurants/' + restaurant.id + '/menu/' + id, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ isAvailable: !current }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
-      }
-    } catch (e) { console.error(e); }
+    await updateMenuItemField(id, 'isAvailable', !current);
   }
 
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
@@ -199,6 +210,8 @@ export default function RestaurantMenuPage() {
           {showForm ? 'Abbrechen' : '+ Gericht hinzufügen'}
         </button>
       </div>
+
+      <p className="text-sm text-gray-500 mb-4">💡 Tipp: Klicke direkt auf eine Zelle um sie zu bearbeiten. Preis in € (z.B. 8.50).</p>
 
       {showForm && (
         <form onSubmit={addMenuItem} className="bg-white border rounded-lg p-6 mb-6 space-y-3">

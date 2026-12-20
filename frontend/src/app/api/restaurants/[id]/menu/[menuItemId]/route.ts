@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { db, menuItems, restaurants } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export async function PATCH(
   request: NextRequest,
@@ -20,7 +20,7 @@ export async function PATCH(
     }
 
     const { id, menuItemId } = await params;
-    const { isAvailable } = await request.json();
+    const body = await request.json();
 
     // Restaurant laden und Berechtigung prüfen
     const restaurantRows = await db.select().from(restaurants).where(eq(restaurants.id, Number(id)));
@@ -32,9 +32,18 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: 'Keine Berechtigung' }, { status: 403 });
     }
 
+    // Erlaubte Felder
+    const updateData: any = {};
+    if (body.name !== undefined) updateData.name = body.name;
+    if (body.description !== undefined) updateData.description = body.description;
+    if (body.price !== undefined) updateData.price = String(body.price);
+    if (body.category !== undefined) updateData.category = body.category;
+    if (body.isAvailable !== undefined) updateData.isAvailable = body.isAvailable;
+    if (body.imageUrl !== undefined) updateData.imageUrl = body.imageUrl;
+
     const [updated] = await db
       .update(menuItems)
-      .set({ isAvailable })
+      .set(updateData)
       .where(eq(menuItems.id, Number(menuItemId)))
       .returning();
 
