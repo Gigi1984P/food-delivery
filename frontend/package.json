@@ -13,7 +13,9 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "@food-delivery/database": "*",
-    "@food-delivery/stripe": "*"
+    "@food-delivery/stripe": "*",
+    "clsx": "^2.1.0",
+    "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
