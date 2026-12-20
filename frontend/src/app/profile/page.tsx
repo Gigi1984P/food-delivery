@@ -83,8 +83,7 @@ export default function ProfilePage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold">Mein Profil</h1>
-        <Link href="/" className="text-blue-600">← Zurück</Link>
+      <h1 className="text-2xl font-bold">Mein Profil</h1>
       </div>
 
       <div className="bg-white border rounded-lg p-6 mb-6">

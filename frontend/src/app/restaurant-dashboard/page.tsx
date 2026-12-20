@@ -212,7 +212,6 @@ export default function RestaurantDashboard() {
             </span>
           </div>
         </div>
-        <Link href="/" className="text-blue-600">← Zurück</Link>
       </div>
 
       <div className="flex gap-2 mb-6">

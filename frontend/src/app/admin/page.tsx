@@ -183,7 +183,6 @@ export default function AdminDashboard() {
       <header className="bg-white border-b">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-          <Link href="/" className="text-blue-600">← Zurück</Link>
         </div>
       </header>
 

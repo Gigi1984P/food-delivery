@@ -37,18 +37,17 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
-  if (!order) return <div className="text-center py-20"><p>Bestellung nicht gefunden.</p><Link href="/orders" className="text-blue-600">← Zurück</Link></div>;
+  if (!order) return <div className="text-center py-20"><p>Bestellung nicht gefunden.</p></div>;
 
   const estimatedDelivery = order.estimatedDelivery
     ? new Date(order.estimatedDelivery).toLocaleString('de-DE')
     : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold">Bestellung #{order.id}</h1>
-        <Link href="/orders" className="text-blue-600">← Übersicht</Link>
-      </div>
+    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="flex items-center justify-between mb-8">
+      <h1 className="text-2xl font-bold">Bestelldetails #{order.id}</h1>
+    </div>
 
       <div className="bg-white border rounded-lg p-6 mb-6">
         <div className="flex items-center justify-between mb-4">

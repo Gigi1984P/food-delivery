@@ -160,7 +160,7 @@ export default function CheckoutPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex gap-4">
-          <Link href="/cart" className="flex-1 px-4 py-3 border rounded-lg text-center hover:bg-gray-50">← Zurück</Link>
+          <Link href="/cart" className="flex-1 px-4 py-3 border rounded-lg text-center hover:bg-gray-50">Zurück zum Warenkorb</Link>
           <button type="submit" disabled={loading} className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400">
             {loading ? 'Wird verarbeitet...' : 'Mit Stripe zahlen'}
           </button>
