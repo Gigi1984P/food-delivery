@@ -4,18 +4,16 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
+import ImageUploader from '@/app/components/ImageUploader';
 
 interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; }
-interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; }
-interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; }
+interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; imageUrl: string | null; bannerUrl: string | null; }
+interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; imageUrl: string | null; }
 
 const statusColors: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  preparing: 'bg-orange-100 text-orange-800',
-  ready: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-red-100 text-red-800',
+  pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
+  preparing: 'bg-orange-100 text-orange-800', ready: 'bg-purple-100 text-purple-800',
+  delivered: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800',
 };
 
 const nextStatus: Record<string, string | null> = {
@@ -28,10 +26,11 @@ export default function RestaurantDashboard() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [tab, setTab] = useState<'orders' | 'menu'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'settings'>('orders');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
+  const [menuImageUrl, setMenuImageUrl] = useState('');
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -54,6 +53,20 @@ export default function RestaurantDashboard() {
     finally { setLoading(false); }
   }
 
+  async function updateRestaurantImage(field: 'imageUrl' | 'bannerUrl', url: string) {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/image`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ [field]: url }),
+      });
+      const data = await res.json();
+      if (data.success) setRestaurant(prev => prev ? { ...prev, [field]: url } : prev);
+    } catch (e) { console.error(e); }
+  }
+
   async function addMenuItem(e: React.FormEvent) {
     e.preventDefault();
     if (!restaurant) return;
@@ -62,13 +75,14 @@ export default function RestaurantDashboard() {
       const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, price: Number(form.price), imageUrl: menuImageUrl }),
       });
       const data = await res.json();
       if (data.success) {
         setMenuItems(prev => [...prev, data.data]);
         setShowForm(false);
         setForm({ name: '', description: '', price: '', category: '' });
+        setMenuImageUrl('');
       }
     } catch (e) { console.error(e); }
   }
@@ -121,21 +135,24 @@ export default function RestaurantDashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold">{restaurant.name}</h1>
-          <span className={`inline-flex mt-1 px-2 py-0.5 rounded text-xs font-medium ${restaurant.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-            {restaurant.isActive ? 'Aktiv' : 'Deaktiviert'}
-          </span>
+        <div className="flex items-center gap-4">
+          {restaurant.imageUrl && <img src={restaurant.imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover" />}
+          <div>
+            <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+            <span className={`inline-flex mt-1 px-2 py-0.5 rounded text-xs font-medium ${restaurant.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+              {restaurant.isActive ? 'Aktiv' : 'Deaktiviert'}
+            </span>
+          </div>
         </div>
         <Link href="/" className="text-blue-600">← Zurück</Link>
       </div>
 
       <div className="flex gap-2 mb-6">
-        {(['orders', 'menu'] as const).map((t) => (
+        {(['orders', 'menu', 'settings'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'}`}
           >
-            {t === 'orders' ? `Bestellungen (${orders.length})` : `Menü (${menuItems.length})`}
+            {t === 'orders' ? `Bestellungen (${orders.length})` : t === 'menu' ? `Menü (${menuItems.length})` : 'Einstellungen'}
           </button>
         ))}
       </div>
@@ -144,9 +161,7 @@ export default function RestaurantDashboard() {
         <div className="bg-white border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-100">
-              <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th>
-                <th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th>
-              </tr>
+              <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr>
             </thead>
             <tbody className="divide-y">
               {orders.map((order) => (
@@ -184,6 +199,7 @@ export default function RestaurantDashboard() {
                 <input type="number" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="Preis (€)" required className="flex-1 border rounded px-3 py-2" />
                 <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} placeholder="Kategorie" className="flex-1 border rounded px-3 py-2" />
               </div>
+              <ImageUploader label="Gericht-Bild" onUpload={setMenuImageUrl} />
               <button type="submit" className="w-full py-2 bg-blue-600 text-white rounded-lg">Speichern</button>
             </form>
           )}
@@ -191,9 +207,12 @@ export default function RestaurantDashboard() {
           <div className="space-y-2">
             {menuItems.map((item) => (
               <div key={item.id} className="flex items-center justify-between p-4 bg-white border rounded-lg">
-                <div>
-                  <p className="font-medium">{item.name} <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span></p>
-                  <p className="text-sm text-gray-600">{item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong></p>
+                <div className="flex items-center gap-4">
+                  {item.imageUrl && <img src={item.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
+                  <div>
+                    <p className="font-medium">{item.name} <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span></p>
+                    <p className="text-sm text-gray-600">{item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong></p>
+                  </div>
                 </div>
                 <button onClick={() => toggleMenuItem(item.id, item.isAvailable)}
                   className={`text-xs px-3 py-1 rounded ${item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}
@@ -202,6 +221,18 @@ export default function RestaurantDashboard() {
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'settings' && (
+        <div className="space-y-6">
+          <div className="bg-white border rounded-lg p-6">
+            <h3 className="font-semibold mb-4">Restaurant-Bilder</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <ImageUploader label="Logo (Quadratisch)" currentUrl={restaurant.imageUrl} onUpload={(url) => updateRestaurantImage('imageUrl', url)} />
+              <ImageUploader label="Banner (Breit)" currentUrl={restaurant.bannerUrl} onUpload={(url) => updateRestaurantImage('bannerUrl', url)} />
+            </div>
           </div>
         </div>
       )}
