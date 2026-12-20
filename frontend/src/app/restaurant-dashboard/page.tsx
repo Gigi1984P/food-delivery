@@ -10,6 +10,13 @@ interface Order { id: number; totalAmount: string; status: string; deliveryAddre
 interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; imageUrl: string | null; bannerUrl: string | null; }
 interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; imageUrl: string | null; }
 
+const DAYS = [
+  { key: 'monday', label: 'Montag' }, { key: 'tuesday', label: 'Dienstag' },
+  { key: 'wednesday', label: 'Mittwoch' }, { key: 'thursday', label: 'Donnerstag' },
+  { key: 'friday', label: 'Freitag' }, { key: 'saturday', label: 'Samstag' },
+  { key: 'sunday', label: 'Sonntag' },
+];
+
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
   preparing: 'bg-orange-100 text-orange-800', ready: 'bg-purple-100 text-purple-800',
@@ -26,6 +33,7 @@ export default function RestaurantDashboard() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [openingHours, setOpeningHours] = useState<Record<string, { open: string; close: string }>>({});
   const [tab, setTab] = useState<'orders' | 'menu' | 'settings'>('orders');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -48,9 +56,30 @@ export default function RestaurantDashboard() {
         setRestaurant(data.data.restaurant);
         setOrders(data.data.orders || []);
         setMenuItems(data.data.menuItems || []);
+        if (data.data.restaurant.openingHours) {
+          const oh = Array.isArray(data.data.restaurant.openingHours) ? data.data.restaurant.openingHours : [];
+          const map: Record<string, { open: string; close: string }> = {};
+          oh.forEach((h: any) => { map[h.day] = { open: h.open, close: h.close }; });
+          setOpeningHours(map);
+        }
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function saveOpeningHours() {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    const hours = Object.entries(openingHours).map(([day, times]) => ({ day, open: times.open, close: times.close }));
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/hours`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ openingHours: hours }),
+      });
+      const data = await res.json();
+      if (data.success) alert('Öffnungszeiten gespeichert!');
+    } catch (e) { console.error(e); }
   }
 
   async function updateRestaurantImage(field: 'imageUrl' | 'bannerUrl', url: string) {
@@ -160,13 +189,11 @@ export default function RestaurantDashboard() {
       {tab === 'orders' && (
         <div className="bg-white border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-gray-100">
-              <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr>
-            </thead>
+            <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
             <tbody className="divide-y">
               {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">#{order.id}</td>
+                  <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
                   <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
                   <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
                   <td className="px-4 py-3">
@@ -216,9 +243,7 @@ export default function RestaurantDashboard() {
                 </div>
                 <button onClick={() => toggleMenuItem(item.id, item.isAvailable)}
                   className={`text-xs px-3 py-1 rounded ${item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}
-                >
-                  {item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}
-                </button>
+                >{item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}</button>
               </div>
             ))}
           </div>
@@ -233,6 +258,31 @@ export default function RestaurantDashboard() {
               <ImageUploader label="Logo (Quadratisch)" currentUrl={restaurant.imageUrl} onUpload={(url) => updateRestaurantImage('imageUrl', url)} />
               <ImageUploader label="Banner (Breit)" currentUrl={restaurant.bannerUrl} onUpload={(url) => updateRestaurantImage('bannerUrl', url)} />
             </div>
+          </div>
+
+          <div className="bg-white border rounded-lg p-6">
+            <h3 className="font-semibold mb-4">Öffnungszeiten</h3>
+            <div className="space-y-3">
+              {DAYS.map((day) => (
+                <div key={day.key} className="flex items-center gap-3">
+                  <span className="w-24 text-sm">{day.label}</span>
+                  <input
+                    type="time"
+                    value={openingHours[day.key]?.open || '09:00'}
+                    onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], open: e.target.value } }))}
+                    className="border rounded px-2 py-1"
+                  />
+                  <span className="text-gray-400">–</span>
+                  <input
+                    type="time"
+                    value={openingHours[day.key]?.close || '22:00'}
+                    onChange={e => setOpeningHours(prev => ({ ...prev, [day.key]: { ...prev[day.key], close: e.target.value } }))}
+                    className="border rounded px-2 py-1"
+                  />
+                </div>
+              ))}
+            </div>
+            <button onClick={saveOpeningHours} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">Speichern</button>
           </div>
         </div>
       )}

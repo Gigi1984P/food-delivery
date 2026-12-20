@@ -48,6 +48,7 @@ export default function RestaurantDetailPage() {
   const [loading, setLoading] = useState(true);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '', orderId: '' });
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/restaurants/${params.id}`)
@@ -70,7 +71,6 @@ export default function RestaurantDetailPage() {
       if (data.success) {
         setShowReviewForm(false);
         setReviewForm({ rating: 5, comment: '', orderId: '' });
-        // Reload
         fetch(`/api/restaurants/${params.id}`).then(r => r.json()).then(d => { if (d.success) setRestaurant(d.data); });
       }
     } catch (e) { console.error(e); }
@@ -81,6 +81,12 @@ export default function RestaurantDetailPage() {
 
   const openNow = isOpenNow(restaurant.openingHours);
   const avg = avgRating(restaurant.reviews);
+
+  // Kategorien extrahieren
+  const categories = [...new Set(restaurant.menuItems.map(m => m.category).filter(Boolean))];
+  const filteredItems = activeCategory
+    ? restaurant.menuItems.filter(m => m.category === activeCategory)
+    : restaurant.menuItems;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -121,12 +127,33 @@ export default function RestaurantDetailPage() {
         </div>
       )}
 
+      {/* Kategorien Filter */}
+      {categories.length > 0 && (
+        <div className="flex gap-2 mb-4 flex-wrap">
+          <button
+            onClick={() => setActiveCategory(null)}
+            className={`px-3 py-1 rounded-full text-sm ${activeCategory === null ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+          >
+            Alle
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat === activeCategory ? null : cat)}
+              className={`px-3 py-1 rounded-full text-sm ${activeCategory === cat ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      )}
+
       <h2 className="text-xl font-bold mb-4">Menü</h2>
-      {restaurant.menuItems.length === 0 ? (
-        <p className="text-gray-500">Keine Gerichte vorhanden.</p>
+      {filteredItems.length === 0 ? (
+        <p className="text-gray-500">Keine Gerichte in dieser Kategorie.</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          {restaurant.menuItems.map((item) => (
+          {filteredItems.map((item) => (
             <div key={item.id} className="border rounded-lg p-4 flex justify-between items-start bg-white">
               <div className="flex-1">
                 <h3 className="font-semibold">{item.name}</h3>

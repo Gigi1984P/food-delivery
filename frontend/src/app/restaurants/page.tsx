@@ -12,13 +12,19 @@ interface Restaurant {
 
 export default function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [filtered, setFiltered] = useState<Restaurant[]>([]);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const { isLoggedIn } = useAuth();
 
   useEffect(() => {
     fetch('/api/restaurants').then(r => r.json()).then(d => {
-      if (d.success) setRestaurants(d.data.filter((r: Restaurant) => r.isApproved && r.isActive));
+      if (d.success) {
+        const active = d.data.filter((r: Restaurant) => r.isApproved && r.isActive);
+        setRestaurants(active);
+        setFiltered(active);
+      }
     }).finally(() => setLoading(false));
 
     if (isLoggedIn) {
@@ -30,6 +36,15 @@ export default function RestaurantsPage() {
         });
     }
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    const q = search.toLowerCase();
+    setFiltered(restaurants.filter(r =>
+      r.name.toLowerCase().includes(q) ||
+      (r.description?.toLowerCase() || '').includes(q) ||
+      (r.address?.toLowerCase() || '').includes(q)
+    ));
+  }, [search, restaurants]);
 
   async function toggleFavorite(id: number) {
     const token = localStorage.getItem('token');
@@ -53,12 +68,28 @@ export default function RestaurantsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">Restaurants</h1>
-      {restaurants.length === 0 ? (
-        <p className="text-gray-500">Keine Restaurants verfügbar.</p>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">Restaurants</h1>
+        <div className="flex gap-2">
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Suchen..."
+            className="border rounded-lg px-4 py-2 w-64"
+          />
+          {search && <button onClick={() => setSearch('')} className="text-gray-400 hover:text-gray-600">✕</button>}
+        </div>
+      </div>
+
+      <p className="text-gray-500 mb-4">{filtered.length} {filtered.length === 1 ? 'Restaurant' : 'Restaurants'} gefunden</p>
+
+      {filtered.length === 0 ? (
+        <div className="text-center py-16">
+          <p className="text-gray-500">Keine Restaurants gefunden.</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {restaurants.map((r) => (
+          {filtered.map((r) => (
             <div key={r.id} className="border rounded-lg overflow-hidden bg-white hover:shadow-lg transition-shadow">
               {r.imageUrl ? (
                 <img src={r.imageUrl} alt={r.name} className="w-full h-48 object-cover" />
@@ -68,9 +99,7 @@ export default function RestaurantsPage() {
               <div className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <Link href={`/restaurants/${r.id}`} className="text-lg font-semibold hover:text-blue-600">{r.name}</Link>
-                  <button onClick={() => toggleFavorite(r.id)} className="text-2xl">
-                    {favorites.has(r.id) ? '❤️' : '🤍'}
-                  </button>
+                  <button onClick={() => toggleFavorite(r.id)} className="text-2xl">{favorites.has(r.id) ? '❤️' : '🤍'}</button>
                 </div>
                 {r.description && <p className="text-gray-600 text-sm mb-2">{r.description}</p>}
                 {r.address && <p className="text-gray-500 text-sm">📍 {r.address}</p>}
