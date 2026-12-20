@@ -12,6 +12,7 @@ interface Review { id: number; rating: number; comment: string | null; createdAt
 interface RestaurantDetail {
   id: number; name: string; description: string | null; address: string | null; phone: string | null;
   lat: string | null; lng: string | null; deliveryRadiusKm: number | null;
+  deliveryTimeMin: number | null; deliveryTimeMax: number | null;
   openingHours: OpeningHour[] | null; menuItems: MenuItem[]; reviews?: Review[];
   imageUrl: string | null; bannerUrl: string | null;
   minOrderAmount: string | null; shippingFee: string | null;
@@ -104,6 +105,9 @@ export default function RestaurantDetailPage() {
           {restaurant.description && <p className="text-gray-600 mb-2">{restaurant.description}</p>}
           {restaurant.address && <p className="text-gray-500 text-sm">📍 {restaurant.address}</p>}
           {restaurant.deliveryRadiusKm && <p className="text-gray-500 text-sm">🛵 Liefert im Umkreis von {restaurant.deliveryRadiusKm} km</p>}
+          {restaurant.deliveryTimeMin && restaurant.deliveryTimeMax && (
+            <p className="text-gray-500 text-sm">⏱️ Lieferzeit: {restaurant.deliveryTimeMin}-{restaurant.deliveryTimeMax} Min.</p>
+          )}
           {restaurant.minOrderAmount && Number(restaurant.minOrderAmount) > 0 && (
             <p className="text-gray-500 text-sm">💶 Mindestbestellwert: {Number(restaurant.minOrderAmount).toFixed(2)} €</p>
           )}
