@@ -14,21 +14,21 @@ interface NavItem {
 const customerNav: NavItem[] = [
   { label: 'Restaurants', href: '/restaurants', icon: '🍽️' },
   { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
-  { label: 'Profil', href: '/profile', icon: '👤' },
   { label: 'Warenkorb', href: '/cart', icon: '🛒' },
+  { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
 
 const restaurantNav: NavItem[] = [
   { label: 'Dashboard', href: '/restaurant-dashboard', icon: '📊' },
   { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
-  { label: 'Profil', href: '/profile', icon: '👤' },
+  { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
 
 const adminNav: NavItem[] = [
   { label: 'Admin', href: '/admin', icon: '🛡️' },
   { label: 'Restaurants', href: '/restaurants', icon: '🍽️' },
   { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
-  { label: 'Profil', href: '/profile', icon: '👤' },
+  { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
 
 export default function Sidebar() {
