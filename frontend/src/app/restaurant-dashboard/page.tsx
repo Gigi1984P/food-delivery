@@ -2,172 +2,123 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/app/auth/AuthContext';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/app/auth/AuthContext';
 
-interface Restaurant {
-  id: number;
-  name: string;
-  description: string | null;
-  address: string | null;
-  phone: string | null;
-  isActive: boolean;
-}
+interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; }
+interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; }
 
-interface MenuItem {
-  id: number;
-  name: string;
-  description: string | null;
-  price: string;
-  category: string | null;
-  isAvailable: boolean;
-}
+const statusColors: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-800',
+  confirmed: 'bg-blue-100 text-blue-800',
+  preparing: 'bg-orange-100 text-orange-800',
+  ready: 'bg-purple-100 text-purple-800',
+  delivered: 'bg-green-100 text-green-800',
+  cancelled: 'bg-red-100 text-red-800',
+};
 
-interface Order {
-  id: number;
-  totalAmount: string;
-  status: string;
-  deliveryAddress: string | null;
-  createdAt: string;
-  user: { name: string | null; email: string } | null;
-}
+const nextStatus: Record<string, string | null> = {
+  pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: 'delivered', delivered: null, cancelled: null,
+};
 
 export default function RestaurantDashboard() {
   const router = useRouter();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isLoggedIn) {
-      router.push('/login');
-      return;
-    }
+    if (!isLoggedIn) { router.push('/login'); return; }
+    if (user?.role !== 'restaurant') { router.push('/'); return; }
     loadData();
-  }, [isLoggedIn, router]);
+  }, [isLoggedIn, user, router]);
 
   async function loadData() {
     const token = localStorage.getItem('token');
     if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
     try {
-      // Get user's restaurant
-      const res = await fetch('/api/restaurants', { headers });
+      const res = await fetch('/api/my-restaurant', { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
-      if (data.success && data.data.length > 0) {
-        const myRestaurant = data.data[0]; // Simplification: first restaurant
-        setRestaurant(myRestaurant);
-        
-        // Load menu
-        const menuRes = await fetch(`/api/restaurants/${myRestaurant.id}/menu`);
-        const menuData = await menuRes.json();
-        if (menuData.success) setMenuItems(menuData.data);
-        
-        // Load orders
-        const ordersRes = await fetch(`/api/admin/orders`, { headers });
-        const ordersData = await ordersRes.json();
-        if (ordersData.success) {
-          setOrders(ordersData.data.filter((o: any) => o.restaurantId === myRestaurant.id));
-        }
+      if (data.success && data.data.restaurant) {
+        setRestaurant(data.data.restaurant);
+        setOrders(data.data.orders || []);
       }
-    } catch (e) {
-      console.error('Failed to load restaurant data:', e);
-    } finally {
-      setLoading(false);
-    }
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
   }
 
-  async function addMenuItem(e: React.FormEvent) {
-    e.preventDefault();
-    if (!restaurant) return;
-    const form = e.target as HTMLFormElement;
-    const fd = new FormData(form);
+  async function updateOrderStatus(orderId: number, newStatus: string) {
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({
-          name: fd.get('name'),
-          description: fd.get('description'),
-          price: fd.get('price'),
-          category: fd.get('category'),
-        }),
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: newStatus }),
       });
       const data = await res.json();
-      if (data.success) {
-        setMenuItems((prev) => [...prev, data.data]);
-        form.reset();
-      }
-    } catch (e) {
-      console.error('Failed to add menu item:', e);
-    }
+      if (data.success) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    } catch (e) { console.error(e); }
   }
 
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
+  if (!restaurant) return (
+    <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+      <p className="text-gray-500 mb-4">Du hast noch kein Restaurant.</p>
+      <Link href="/register-restaurant" className="px-6 py-3 bg-blue-600 text-white rounded-lg">Restaurant anmelden</Link>
+    </div>
+  );
+
+  if (!restaurant.isApproved) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+        <p className="text-yellow-600 mb-2">⏳ Dein Restaurant wartet auf Freigabe durch den Admin.</p>
+        <p className="text-gray-500">Sobald freigegeben, kannst du Bestellungen empfangen.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold">Restaurant Dashboard</h1>
+        <div>
+          <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+          <span className={`inline-flex mt-1 px-2 py-0.5 rounded text-xs font-medium ${restaurant.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+            {restaurant.isActive ? 'Aktiv' : 'Deaktiviert'}
+          </span>
+        </div>
         <Link href="/" className="text-blue-600">← Zurück</Link>
       </div>
 
-      {restaurant ? (
-        <div className="space-y-8">
-          <div className="bg-white border rounded-lg p-6">
-            <h2 className="text-xl font-bold mb-4">{restaurant.name}</h2>
-            <p className="text-gray-600">{restaurant.description || 'Keine Beschreibung'}</p>
-            <p className="text-gray-500 text-sm mt-2">📍 {restaurant.address || '–'} | 📞 {restaurant.phone || '–'}</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white border rounded-lg p-6">
-              <h3 className="text-lg font-bold mb-4">Menü verwalten</h3>
-              <form onSubmit={addMenuItem} className="space-y-3 mb-4">
-                <input name="name" placeholder="Name" required className="w-full border rounded px-3 py-2" />
-                <input name="description" placeholder="Beschreibung" className="w-full border rounded px-3 py-2" />
-                <div className="flex gap-2">
-                  <input name="price" type="number" step="0.01" placeholder="Preis" required className="flex-1 border rounded px-3 py-2" />
-                  <input name="category" placeholder="Kategorie" className="flex-1 border rounded px-3 py-2" />
-                </div>
-                <button type="submit" className="w-full py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Hinzufügen</button>
-              </form>
-              <div className="space-y-2">
-                {menuItems.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                    <span>{item.name} – {Number(item.price).toFixed(2)} €</span>
-                    <span className="text-xs text-gray-500">{item.category}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white border rounded-lg p-6">
-              <h3 className="text-lg font-bold mb-4">Eingehende Bestellungen</h3>
-              {orders.length === 0 ? (
-                <p className="text-gray-500">Keine Bestellungen.</p>
-              ) : (
-                <div className="space-y-3">
-                  {orders.map((order) => (
-                    <div key={order.id} className="border rounded p-3">
-                      <div className="flex justify-between">
-                        <span className="font-medium">#{order.id}</span>
-                        <span className="text-sm px-2 py-0.5 bg-yellow-100 rounded">{order.status}</span>
-                      </div>
-                      <p className="text-sm text-gray-600">{order.user?.name || order.user?.email}</p>
-                      <p className="text-sm font-medium">{Number(order.totalAmount).toFixed(2)} €</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      <h2 className="text-lg font-semibold mb-4">Bestellungen</h2>
+      {orders.length === 0 ? (
+        <p className="text-gray-500">Noch keine Bestellungen.</p>
       ) : (
-        <p>Kein Restaurant gefunden. Bitte erstelle zuerst eines.</p>
+        <div className="bg-white border rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-100">
+              <tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Betrag</th>
+                <th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {orders.map((order) => (
+                <tr key={order.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">#{order.id}</td>
+                  <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
+                  <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
+                  <td className="px-4 py-3">
+                    {nextStatus[order.status] ? (
+                      <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)}
+                        className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700">→ {nextStatus[order.status]}</button>
+                    ) : <span className="text-xs text-gray-400">Fertig</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

@@ -1,8 +1,30 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, orders, orderItems } from '@food-delivery/database';
+import { db, orders, orderItems, restaurants } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
+import { eq } from 'drizzle-orm';
+
+function isRestaurantOpen(openingHours: any[]): boolean {
+  if (!openingHours || openingHours.length === 0) return true;
+  const now = new Date();
+  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const today = dayNames[now.getDay()];
+  const current = now.getHours() * 60 + now.getMinutes();
+  const todayHours = openingHours.find((h: any) => h.day === today);
+  if (!todayHours) return false;
+  const [openH, openM] = todayHours.open.split(':').map(Number);
+  const [closeH, closeM] = todayHours.close.split(':').map(Number);
+  return current >= (openH * 60 + openM) && current <= (closeH * 60 + closeM);
+}
+
+function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,8 +32,7 @@ export async function GET(request: NextRequest) {
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ success: false, error: 'Nicht authentifiziert' }, { status: 401 });
     }
-    const token = authHeader.slice(7);
-    const payload = await verifyToken(token);
+    const payload = await verifyToken(authHeader.slice(7));
     if (!payload?.userId) {
       return NextResponse.json({ success: false, error: 'Ungültiger Token' }, { status: 401 });
     }
@@ -19,15 +40,9 @@ export async function GET(request: NextRequest) {
     const userOrders = await db.select().from(orders).where(eq(orders.userId, Number(payload.userId)));
     return NextResponse.json({ success: true, data: userOrders });
   } catch (error) {
-    console.error('GET orders error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Bestellungen konnten nicht geladen werden' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Bestellungen konnten nicht geladen werden' }, { status: 500 });
   }
 }
-
-import { eq } from 'drizzle-orm';
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,9 +50,7 @@ export async function POST(request: NextRequest) {
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ success: false, error: 'Nicht authentifiziert' }, { status: 401 });
     }
-
-    const token = authHeader.slice(7);
-    const payload = await verifyToken(token);
+    const payload = await verifyToken(authHeader.slice(7));
     if (!payload?.userId) {
       return NextResponse.json({ success: false, error: 'Ungültiger Token' }, { status: 401 });
     }
@@ -45,26 +58,33 @@ export async function POST(request: NextRequest) {
     const { restaurantId, items, deliveryAddress } = await request.json();
 
     if (!restaurantId || !items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'Restaurant und mindestens ein Gericht erforderlich' },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: 'Restaurant und mindestens ein Gericht erforderlich' }, { status: 400 });
     }
 
-    const totalAmount = items.reduce(
-      (sum: number, item: any) => sum + (Number(item.unitPrice) * item.quantity),
-      0
-    );
+    // Restaurant laden und prüfen
+    const restaurantRows = await db.select().from(restaurants).where(eq(restaurants.id, Number(restaurantId)));
+    if (restaurantRows.length === 0) {
+      return NextResponse.json({ success: false, error: 'Restaurant nicht gefunden' }, { status: 404 });
+    }
+    const restaurant = restaurantRows[0];
 
-    const [order] = await db
-      .insert(orders)
-      .values({
-        userId: Number(payload.userId),
-        restaurantId: Number(restaurantId),
-        totalAmount: String(totalAmount),
-        deliveryAddress,
-      })
-      .returning();
+    if (!restaurant.isApproved) {
+      return NextResponse.json({ success: false, error: 'Restaurant wurde noch nicht freigeschaltet' }, { status: 400 });
+    }
+
+    // 4: Öffnungszeiten prüfen
+    if (!isRestaurantOpen(restaurant.openingHours as any[] || [])) {
+      return NextResponse.json({ success: false, error: 'Restaurant ist momentan geschlossen' }, { status: 400 });
+    }
+
+    const totalAmount = items.reduce((sum: number, item: any) => sum + (Number(item.unitPrice) * item.quantity), 0);
+
+    const [order] = await db.insert(orders).values({
+      userId: Number(payload.userId),
+      restaurantId: Number(restaurantId),
+      totalAmount: String(totalAmount),
+      deliveryAddress,
+    }).returning();
 
     const orderItemValues = items.map((item: any) => ({
       orderId: order.id,
@@ -77,10 +97,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: order }, { status: 201 });
   } catch (error) {
-    console.error('POST order error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Bestellung konnte nicht erstellt werden' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Bestellung konnte nicht erstellt werden' }, { status: 500 });
   }
 }

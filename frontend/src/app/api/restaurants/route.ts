@@ -1,19 +1,17 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants } from '@food-delivery/database';
+import { db, restaurants, users } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
+import { eq } from 'drizzle-orm';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const allRestaurants = await db.select().from(restaurants);
-    return NextResponse.json({ success: true, data: allRestaurants });
+    // Optional: Admin sieht alle, Kunden nur approved + active
+    const all = await db.select().from(restaurants);
+    return NextResponse.json({ success: true, data: all });
   } catch (error) {
-    console.error('GET restaurants error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Restaurants konnten nicht geladen werden' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Restaurants konnten nicht geladen werden' }, { status: 500 });
   }
 }
 
@@ -23,11 +21,12 @@ export async function POST(request: NextRequest) {
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ success: false, error: 'Nicht authentifiziert' }, { status: 401 });
     }
-
-    const token = authHeader.slice(7);
-    const payload = await verifyToken(token);
+    const payload = await verifyToken(authHeader.slice(7));
     if (!payload?.userId) {
       return NextResponse.json({ success: false, error: 'Ungültiger Token' }, { status: 401 });
+    }
+    if (payload.role !== 'admin') {
+      return NextResponse.json({ success: false, error: 'Nur Admin darf Restaurants anlegen' }, { status: 403 });
     }
 
     const { name, description, address, phone } = await request.json();
@@ -35,17 +34,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Name ist erforderlich' }, { status: 400 });
     }
 
-    const [restaurant] = await db
-      .insert(restaurants)
-      .values({ name, description, address, phone, ownerId: Number(payload.userId) })
-      .returning();
+    const [restaurant] = await db.insert(restaurants).values({
+      name, description, address, phone,
+      isActive: false,
+      isApproved: false,
+    }).returning();
 
     return NextResponse.json({ success: true, data: restaurant }, { status: 201 });
   } catch (error) {
-    console.error('POST restaurant error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Restaurant konnte nicht erstellt werden' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Restaurant konnte nicht erstellt werden' }, { status: 500 });
   }
 }

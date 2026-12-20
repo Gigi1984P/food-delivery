@@ -26,21 +26,20 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        login(data.data.user, data.data.token);
+        login(data.data.token, data.data.user);
         // Rollenbasierte Weiterleitung
-        const role = data.data.user.role;
-        if (role === 'admin') {
+        if (data.data.user.role === 'admin') {
           router.push('/admin');
-        } else if (role === 'restaurant') {
+        } else if (data.data.user.role === 'restaurant') {
           router.push('/restaurant-dashboard');
         } else {
           router.push('/restaurants');
         }
       } else {
-        setError(data.error || 'Anmeldung fehlgeschlagen');
+        setError(data.error || 'Login fehlgeschlagen');
       }
-    } catch {
-      setError('Netzwerkfehler');
+    } catch (err) {
+      setError('Netzwerkfehler. Bitte erneut versuchen.');
     } finally {
       setLoading(false);
     }
@@ -49,8 +48,8 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-center mb-6">Anmelden</h1>
-        {error && <p className="text-red-600 text-sm mb-4 text-center">{error}</p>}
+        <h1 className="text-3xl font-bold text-center mb-8">Anmelden</h1>
+        {error && <p className="text-red-600 text-sm text-center mb-4">{error}</p>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">E-Mail</label>
@@ -75,15 +74,18 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 font-medium"
+            className="w-full py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-400"
           >
             {loading ? 'Wird angemeldet...' : 'Anmelden'}
           </button>
         </form>
-        <p className="text-center text-sm text-gray-600 mt-4">
-          Noch kein Konto?{' '}
-          <Link href="/register" className="text-blue-600 hover:underline">Registrieren</Link>
-        </p>
+        <div className="mt-6 text-center text-sm space-y-2">
+          <Link href="/forgot-password" className="text-blue-600 hover:underline">Passwort vergessen?</Link>
+          <p>
+            Noch kein Konto?{' '}
+            <Link href="/register" className="text-blue-600 hover:underline">Registrieren</Link>
+          </p>
+        </div>
       </div>
     </div>
   );

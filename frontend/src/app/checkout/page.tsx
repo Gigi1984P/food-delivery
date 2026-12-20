@@ -6,8 +6,8 @@ import { useCart } from '@/app/cart/CartContext';
 import { useRouter } from 'next/navigation';
 
 export default function CheckoutPage() {
-  const { cart, totalPrice, clearCart } = useCart();
   const router = useRouter();
+  const { cart, totalPrice, clearCart } = useCart();
   const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,10 +28,19 @@ export default function CheckoutPage() {
     setError('');
 
     try {
-      // In echtem Setup: Login check + Token aus localStorage
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setError('Bitte melde dich an, um zu bestellen.');
+        setLoading(false);
+        return;
+      }
+
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           restaurantId: cart.restaurantId,
           items: cart.items.map((i) => ({
@@ -91,10 +100,7 @@ export default function CheckoutPage() {
         </div>
 
         <div className="flex gap-4">
-          <Link
-            href="/cart"
-            className="flex-1 px-4 py-3 border rounded-lg text-center hover:bg-gray-50"
-          >
+          <Link href="/cart" className="flex-1 px-4 py-3 border rounded-lg text-center hover:bg-gray-50">
             ← Zurück
           </Link>
           <button
