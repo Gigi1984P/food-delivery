@@ -1,4 +1,3 @@
-import { stripe } from '../index';
 import Stripe from 'stripe';
 
 export async function handleCheckoutSessionCompleted(

@@ -1,10 +1,18 @@
+export const dynamic = 'force-dynamic';
+
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe } from '@food-delivery/stripe';
+import { getStripe } from '@food-delivery/stripe';
 import Stripe from 'stripe';
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
-
 export async function POST(request: NextRequest) {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    return NextResponse.json(
+      { error: 'STRIPE_WEBHOOK_SECRET is not configured' },
+      { status: 500 }
+    );
+  }
+
   const payload = await request.text();
   const signature = request.headers.get('stripe-signature');
 
@@ -15,6 +23,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const stripe = getStripe();
   let event: Stripe.Event;
 
   try {
@@ -33,13 +42,11 @@ export async function POST(request: NextRequest) {
     case 'payment_intent.succeeded':
       const paymentIntent = event.data.object as Stripe.PaymentIntent;
       console.log('PaymentIntent succeeded:', paymentIntent.id);
-      // TODO: Update order status in database
       break;
 
     case 'checkout.session.completed':
       const session = event.data.object as Stripe.Checkout.Session;
       console.log('Checkout session completed:', session.id);
-      // TODO: Fulfill order
       break;
 
     default:
