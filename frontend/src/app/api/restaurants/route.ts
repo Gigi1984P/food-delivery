@@ -3,11 +3,19 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { db, restaurants, reviews } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, ilike } from 'drizzle-orm';
 
 export async function GET(request: NextRequest) {
   try {
-    const all = await db.select().from(restaurants);
+    const { searchParams } = new URL(request.url);
+    const postalCode = searchParams.get('postalCode');
+
+    let all;
+    if (postalCode) {
+      all = await db.select().from(restaurants).where(ilike(restaurants.address, `%${postalCode}%`));
+    } else {
+      all = await db.select().from(restaurants);
+    }
     
     // Durchschnittsbewertungen laden
     const reviewStats = await db.select({

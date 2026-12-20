@@ -1,6 +1,22 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const router = useRouter();
+  const [plz, setPlz] = useState('');
+
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    if (plz.trim()) {
+      router.push(`/restaurants?plz=${encodeURIComponent(plz.trim())}`);
+    } else {
+      router.push('/restaurants');
+    }
+  }
+
   return (
     <div className="min-h-screen">
       {/* Hero */}
@@ -13,12 +29,34 @@ export default function Home() {
             Entdecke die besten Restaurants in deiner Nähe und bestelle mit wenigen Klicks – 
             direkt online, ohne Wartezeit.
           </p>
+
+          {/* PLZ-Suche */}
+          <form onSubmit={handleSearch} className="max-w-lg mx-auto mb-8">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={plz}
+                onChange={(e) => setPlz(e.target.value)}
+                placeholder="Postleitzahl eingeben..."
+                maxLength={10}
+                className="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-white"
+              />
+              <button
+                type="submit"
+                className="px-6 py-3 bg-white text-blue-600 rounded-lg font-bold hover:bg-blue-50 transition-colors whitespace-nowrap"
+              >
+                Suchen
+              </button>
+            </div>
+            <p className="text-blue-200 text-sm mt-2">Gib deine PLZ ein, um Restaurants in deinem Liefergebiet zu finden</p>
+          </form>
+
           <div className="flex gap-4 justify-center">
             <Link
               href="/restaurants"
               className="px-8 py-4 bg-white text-blue-600 rounded-lg font-bold text-lg hover:bg-blue-50 transition-colors"
             >
-              Restaurants entdecken →
+              Alle Restaurants →
             </Link>
             <Link
               href="/register"

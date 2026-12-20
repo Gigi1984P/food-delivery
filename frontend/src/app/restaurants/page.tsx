@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 
 interface Restaurant {
@@ -15,23 +16,36 @@ type SortField = 'name' | 'rating';
 type SortDir = 'asc' | 'desc';
 
 export default function RestaurantsPage() {
+  const searchParams = useSearchParams();
+  const initialPlz = searchParams.get('plz') || '';
+
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [filtered, setFiltered] = useState<Restaurant[]>([]);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialPlz);
+  const [plzFilter, setPlzFilter] = useState(initialPlz);
   const [loading, setLoading] = useState(true);
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const { isLoggedIn } = useAuth();
 
-  useEffect(() => {
-    fetch('/api/restaurants').then(r => r.json()).then(d => {
+  async function loadRestaurants(plz?: string) {
+    setLoading(true);
+    try {
+      const url = plz ? `/api/restaurants?postalCode=${encodeURIComponent(plz)}` : '/api/restaurants';
+      const res = await fetch(url);
+      const d = await res.json();
       if (d.success) {
         const active = d.data.filter((r: Restaurant) => r.isApproved && r.isActive);
         setRestaurants(active);
         setFiltered(active);
       }
-    }).finally(() => setLoading(false));
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => {
+    loadRestaurants(initialPlz || undefined);
 
     if (isLoggedIn) {
       const token = localStorage.getItem('token');
@@ -85,20 +99,30 @@ export default function RestaurantsPage() {
     }
   }
 
+  function applyPlzFilter() {
+    loadRestaurants(plzFilter || undefined);
+  }
+
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Restaurants</h1>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Suchen..."
-            className="border rounded-lg px-4 py-2 w-64"
+            value={plzFilter}
+            onChange={e => setPlzFilter(e.target.value)}
+            placeholder="PLZ..."
+            maxLength={10}
+            className="border rounded-lg px-4 py-2 w-32"
           />
-          {search && <button onClick={() => setSearch('')} className="text-gray-400 hover:text-gray-600">✕</button>}
+          <button
+            onClick={applyPlzFilter}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+          >
+            Suchen
+          </button>
         </div>
       </div>
 
@@ -116,6 +140,7 @@ export default function RestaurantsPage() {
       {filtered.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-gray-500">Keine Restaurants gefunden.</p>
+          {plzFilter && <p className="text-gray-400 text-sm mt-2">Für PLZ {plzFilter} wurden keine Restaurants gefunden.</p>}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
