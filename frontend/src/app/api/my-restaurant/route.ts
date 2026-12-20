@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants, orders } from '@food-delivery/database';
+import { db, restaurants, orders, menuItems } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
 import { eq } from 'drizzle-orm';
 
@@ -18,11 +18,14 @@ export async function GET(request: NextRequest) {
 
     const restaurantRows = await db.select().from(restaurants).where(eq(restaurants.ownerId, Number(payload.userId)));
     if (restaurantRows.length === 0) {
-      return NextResponse.json({ success: true, data: { restaurant: null, orders: [] } });
+      return NextResponse.json({ success: true, data: { restaurant: null, orders: [], menuItems: [] } });
     }
     const restaurant = restaurantRows[0];
-    const orderRows = await db.select().from(orders).where(eq(orders.restaurantId, restaurant.id));
-    return NextResponse.json({ success: true, data: { restaurant, orders: orderRows } });
+    const [orderRows, menuRows] = await Promise.all([
+      db.select().from(orders).where(eq(orders.restaurantId, restaurant.id)),
+      db.select().from(menuItems).where(eq(menuItems.restaurantId, restaurant.id)),
+    ]);
+    return NextResponse.json({ success: true, data: { restaurant, orders: orderRows, menuItems: menuRows } });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Daten konnten nicht geladen werden' }, { status: 500 });
   }

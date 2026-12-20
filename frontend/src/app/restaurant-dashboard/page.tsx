@@ -7,6 +7,7 @@ import { useAuth } from '@/app/auth/AuthContext';
 
 interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; }
 interface Restaurant { id: number; name: string; isApproved: boolean; isActive: boolean; }
+interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; }
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -26,7 +27,11 @@ export default function RestaurantDashboard() {
   const { isLoggedIn, user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [tab, setTab] = useState<'orders' | 'menu'>('orders');
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -43,9 +48,43 @@ export default function RestaurantDashboard() {
       if (data.success && data.data.restaurant) {
         setRestaurant(data.data.restaurant);
         setOrders(data.data.orders || []);
+        setMenuItems(data.data.menuItems || []);
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function addMenuItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMenuItems(prev => [...prev, data.data]);
+        setShowForm(false);
+        setForm({ name: '', description: '', price: '', category: '' });
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  async function toggleMenuItem(id: number, current: boolean) {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/menu/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isAvailable: !current }),
+      });
+      const data = await res.json();
+      if (data.success) setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
+    } catch (e) { console.error(e); }
   }
 
   async function updateOrderStatus(orderId: number, newStatus: string) {
@@ -91,10 +130,17 @@ export default function RestaurantDashboard() {
         <Link href="/" className="text-blue-600">← Zurück</Link>
       </div>
 
-      <h2 className="text-lg font-semibold mb-4">Bestellungen</h2>
-      {orders.length === 0 ? (
-        <p className="text-gray-500">Noch keine Bestellungen.</p>
-      ) : (
+      <div className="flex gap-2 mb-6">
+        {(['orders', 'menu'] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)}
+            className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'}`}
+          >
+            {t === 'orders' ? `Bestellungen (${orders.length})` : `Menü (${menuItems.length})`}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'orders' && (
         <div className="bg-white border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-100">
@@ -118,6 +164,45 @@ export default function RestaurantDashboard() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {tab === 'menu' && (
+        <div>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-semibold">Speisekarte</h2>
+            <button onClick={() => setShowForm(!showForm)} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm">
+              {showForm ? 'Abbrechen' : '+ Gericht hinzufügen'}
+            </button>
+          </div>
+
+          {showForm && (
+            <form onSubmit={addMenuItem} className="bg-white border rounded-lg p-4 mb-4 space-y-3">
+              <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Name" required className="w-full border rounded px-3 py-2" />
+              <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Beschreibung" className="w-full border rounded px-3 py-2" />
+              <div className="flex gap-2">
+                <input type="number" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="Preis (€)" required className="flex-1 border rounded px-3 py-2" />
+                <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} placeholder="Kategorie" className="flex-1 border rounded px-3 py-2" />
+              </div>
+              <button type="submit" className="w-full py-2 bg-blue-600 text-white rounded-lg">Speichern</button>
+            </form>
+          )}
+
+          <div className="space-y-2">
+            {menuItems.map((item) => (
+              <div key={item.id} className="flex items-center justify-between p-4 bg-white border rounded-lg">
+                <div>
+                  <p className="font-medium">{item.name} <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span></p>
+                  <p className="text-sm text-gray-600">{item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong></p>
+                </div>
+                <button onClick={() => toggleMenuItem(item.id, item.isAvailable)}
+                  className={`text-xs px-3 py-1 rounded ${item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}
+                >
+                  {item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

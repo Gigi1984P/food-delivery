@@ -2,80 +2,81 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/app/auth/AuthContext';
 
 interface Restaurant {
-  id: number;
-  name: string;
-  description: string | null;
-  address: string | null;
-  phone: string | null;
+  id: number; name: string; description: string | null; address: string | null;
+  imageUrl: string | null; deliveryRadiusKm: number | null;
+  isApproved: boolean; isActive: boolean;
 }
 
 export default function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [search, setSearch] = useState('');
+  const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
+  const { isLoggedIn } = useAuth();
 
   useEffect(() => {
-    loadRestaurants();
-  }, []);
+    fetch('/api/restaurants').then(r => r.json()).then(d => {
+      if (d.success) setRestaurants(d.data.filter((r: Restaurant) => r.isApproved && r.isActive));
+    }).finally(() => setLoading(false));
 
-  async function loadRestaurants(query?: string) {
-    setLoading(true);
-    try {
-      const url = query ? `/api/restaurants/search?q=${encodeURIComponent(query)}` : '/api/restaurants';
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.success) setRestaurants(data.data);
-    } catch (e) {
-      console.error('Failed to load restaurants:', e);
-    } finally {
-      setLoading(false);
+    if (isLoggedIn) {
+      const token = localStorage.getItem('token');
+      fetch('/api/favorites', { headers: { Authorization: `Bearer ${token || ''}` } })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) setFavorites(new Set(d.data.map((f: any) => f.restaurantId)));
+        });
     }
+  }, [isLoggedIn]);
+
+  async function toggleFavorite(id: number) {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch('/api/favorites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ restaurantId: id }),
+      });
+      const data = await res.json();
+      setFavorites(prev => {
+        const next = new Set(prev);
+        if (data.action === 'added') next.add(id); else next.delete(id);
+        return next;
+      });
+    } catch (e) { console.error(e); }
   }
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    loadRestaurants(search);
-  }
+  if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-8 gap-4">
-        <h1 className="text-3xl font-bold">Restaurants</h1>
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Suchen..."
-            className="border rounded-lg px-4 py-2 w-64 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          />
-          <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            🔍
-          </button>
-        </form>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
-        </div>
-      ) : restaurants.length === 0 ? (
-        <p className="text-gray-500">Keine Restaurants gefunden.</p>
+      <h1 className="text-2xl font-bold mb-6">Restaurants</h1>
+      {restaurants.length === 0 ? (
+        <p className="text-gray-500">Keine Restaurants verfügbar.</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {restaurants.map((r) => (
-            <Link
-              key={r.id}
-              href={`/restaurants/${r.id}`}
-              className="border rounded-lg p-6 hover:shadow-lg transition-shadow bg-white"
-            >
-              <h2 className="text-xl font-semibold mb-2">{r.name}</h2>
-              {r.description && <p className="text-gray-600 mb-3 text-sm line-clamp-2">{r.description}</p>}
-              {r.address && <p className="text-gray-500 text-sm">📍 {r.address}</p>}
-              {r.phone && <p className="text-gray-500 text-sm">📞 {r.phone}</p>}
-            </Link>
+            <div key={r.id} className="border rounded-lg overflow-hidden bg-white hover:shadow-lg transition-shadow">
+              {r.imageUrl ? (
+                <img src={r.imageUrl} alt={r.name} className="w-full h-48 object-cover" />
+              ) : (
+                <div className="w-full h-48 bg-gray-200 flex items-center justify-center text-gray-400">Kein Bild</div>
+              )}
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <Link href={`/restaurants/${r.id}`} className="text-lg font-semibold hover:text-blue-600">{r.name}</Link>
+                  <button onClick={() => toggleFavorite(r.id)} className="text-2xl">
+                    {favorites.has(r.id) ? '❤️' : '🤍'}
+                  </button>
+                </div>
+                {r.description && <p className="text-gray-600 text-sm mb-2">{r.description}</p>}
+                {r.address && <p className="text-gray-500 text-sm">📍 {r.address}</p>}
+                {r.deliveryRadiusKm && <p className="text-gray-500 text-sm">🛵 {r.deliveryRadiusKm} km</p>}
+              </div>
+            </div>
           ))}
         </div>
       )}

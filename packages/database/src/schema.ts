@@ -31,12 +31,16 @@ export const restaurants = pgTable('restaurants', {
   address: varchar('address', { length: 500 }),
   phone: varchar('phone', { length: 50 }),
   ownerId: integer('owner_id').references(() => users.id),
-  isActive: boolean('is_active').default(false).notNull(), // Admin approval required
+  isActive: boolean('is_active').default(false).notNull(),
   isApproved: boolean('is_approved').default(false).notNull(),
   lat: decimal('lat', { precision: 10, scale: 8 }),
   lng: decimal('lng', { precision: 11, scale: 8 }),
   deliveryRadiusKm: integer('delivery_radius_km').default(5),
   openingHours: jsonb('opening_hours').default([]),
+  imageUrl: varchar('image_url', { length: 500 }), // 8
+  bannerUrl: varchar('banner_url', { length: 500 }), // 8
+  minOrderAmount: decimal('min_order_amount', { precision: 10, scale: 2 }).default('0'), // 7
+  shippingFee: decimal('shipping_fee', { precision: 10, scale: 2 }).default('0'), // 7
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -47,7 +51,7 @@ export const menuItems = pgTable('menu_items', {
   description: text('description'),
   price: decimal('price', { precision: 10, scale: 2 }).notNull(),
   category: varchar('category', { length: 100 }),
-  imageUrl: varchar('image_url', { length: 500 }),
+  imageUrl: varchar('image_url', { length: 500 }), // 4
   isAvailable: boolean('is_available').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -61,6 +65,7 @@ export const orders = pgTable('orders', {
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
   deliveryAddress: varchar('delivery_address', { length: 500 }),
   userAddressId: integer('user_address_id').references(() => userAddresses.id),
+  shippingFee: decimal('shipping_fee', { precision: 10, scale: 2 }).default('0'), // 7
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -74,23 +79,60 @@ export const orderItems = pgTable('order_items', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-// 8: Bewertungen/Rezensionen
 export const reviews = pgTable('reviews', {
   id: serial('id').primaryKey(),
   orderId: integer('order_id').references(() => orders.id).notNull().unique(),
   userId: integer('user_id').references(() => users.id).notNull(),
   restaurantId: integer('restaurant_id').references(() => restaurants.id).notNull(),
-  rating: integer('rating').notNull(), // 1-5
+  rating: integer('rating').notNull(),
   comment: text('comment'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-// 7: Passwort Reset Tokens
 export const passwordResetTokens = pgTable('password_reset_tokens', {
   id: serial('id').primaryKey(),
   email: varchar('email', { length: 255 }).notNull(),
   token: varchar('token', { length: 255 }).notNull().unique(),
   expiresAt: timestamp('expires_at').notNull(),
   used: boolean('used').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 9: Favoriten
+export const favorites = pgTable('favorites', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  restaurantId: integer('restaurant_id').references(() => restaurants.id).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 10: Coupons
+export const coupons = pgTable('coupons', {
+  id: serial('id').primaryKey(),
+  code: varchar('code', { length: 50 }).notNull().unique(),
+  discountPercent: integer('discount_percent').notNull(), // 5-50%
+  validUntil: timestamp('valid_until').notNull(),
+  usageCount: integer('usage_count').default(0),
+  maxUsage: integer('max_usage').default(100),
+  active: boolean('active').default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const couponUsages = pgTable('coupon_usages', {
+  id: serial('id').primaryKey(),
+  couponId: integer('coupon_id').references(() => coupons.id).notNull(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  orderId: integer('order_id').references(() => orders.id).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 12: Admin Notifications
+export const notifications = pgTable('notifications', {
+  id: serial('id').primaryKey(),
+  type: varchar('type', { length: 50 }).notNull(), // 'new_restaurant', 'new_order', etc.
+  title: varchar('title', { length: 255 }).notNull(),
+  message: text('message'),
+  read: boolean('read').default(false).notNull(),
+  data: jsonb('data').default({}),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });

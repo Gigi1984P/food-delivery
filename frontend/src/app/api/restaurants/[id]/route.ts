@@ -1,13 +1,10 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants, menuItems } from '@food-delivery/database';
+import { db, restaurants, menuItems, reviews } from '@food-delivery/database';
 import { eq } from 'drizzle-orm';
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const restaurantId = Number(id);
@@ -19,18 +16,15 @@ export async function GET(
     if (restaurantRows.length === 0) {
       return NextResponse.json({ success: false, error: 'Restaurant nicht gefunden' }, { status: 404 });
     }
+    const restaurant = restaurantRows[0];
 
-    const items = await db.select().from(menuItems).where(eq(menuItems.restaurantId, restaurantId));
+    const [menuRows, reviewRows] = await Promise.all([
+      db.select().from(menuItems).where(eq(menuItems.restaurantId, restaurantId)),
+      db.select().from(reviews).where(eq(reviews.restaurantId, restaurantId)),
+    ]);
 
-    return NextResponse.json({
-      success: true,
-      data: { ...restaurantRows[0], menuItems: items },
-    });
+    return NextResponse.json({ success: true, data: { ...restaurant, menuItems: menuRows, reviews: reviewRows } });
   } catch (error) {
-    console.error('GET restaurant error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Restaurant konnte nicht geladen werden' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Restaurant konnte nicht geladen werden' }, { status: 500 });
   }
 }
