@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+export const dynamic = 'force-dynamic';
+
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 import ImageUploader from '@/app/components/ImageUploader';
@@ -30,6 +32,8 @@ export default function RestaurantMenuPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
   const [menuImageUrl, setMenuImageUrl] = useState('');
+  const tableRef = useRef<HTMLDivElement>(null);
+  const tabulatorRef = useRef<any>(null);
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -37,11 +41,100 @@ export default function RestaurantMenuPage() {
     loadData();
   }, [isLoggedIn, user, router]);
 
+  useEffect(() => {
+    if (!tableRef.current || menuItems.length === 0) return;
+    
+    let tabulatorInstance: any = null;
+    
+    const initTable = async () => {
+      if (tabulatorRef.current) {
+        tabulatorRef.current.destroy();
+      }
+      
+      const { TabulatorFull } = await import('tabulator-tables');
+      
+      if (!tableRef.current) return;
+      
+      tabulatorInstance = new TabulatorFull(tableRef.current, {
+        data: menuItems,
+        layout: 'fitColumns',
+        responsiveLayout: 'hide',
+        columns: [
+          { title: 'ID', field: 'id', width: 60, hozAlign: 'center' },
+          { 
+            title: 'Bild', 
+            field: 'imageUrl', 
+            width: 80,
+            hozAlign: 'center',
+            formatter: (cell: any) => {
+              const val = cell.getValue();
+              return val ? '<img src="' + val + '" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">' : '–';
+            }
+          },
+          { title: 'Name', field: 'name', minWidth: 150 },
+          { title: 'Beschreibung', field: 'description', minWidth: 200, formatter: 'textarea' },
+          { title: 'Kategorie', field: 'category', width: 120 },
+          { 
+            title: 'Preis', 
+            field: 'price', 
+            width: 100,
+            hozAlign: 'right',
+            formatter: (cell: any) => Number(cell.getValue()).toFixed(2) + ' €'
+          },
+          { 
+            title: 'Status', 
+            field: 'isAvailable', 
+            width: 120,
+            hozAlign: 'center',
+            formatter: (cell: any) => {
+              const val = cell.getValue();
+              return val 
+                ? '<span style="color:green;font-weight:bold;">✓ Verfügbar</span>'
+                : '<span style="color:gray;">✗ Nicht verfügbar</span>';
+            }
+          },
+          {
+            title: 'Aktion',
+            width: 120,
+            hozAlign: 'center',
+            formatter: (cell: any) => {
+              const row = cell.getRow().getData();
+              return '<button class="toggle-btn" data-id="' + row.id + '" style="padding:4px 8px;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer;">' + (row.isAvailable ? 'Deaktivieren' : 'Aktivieren') + '</button>';
+            },
+            cellClick: (e: any, cell: any) => {
+              const btn = e.target.closest('.toggle-btn');
+              if (!btn) return;
+              const id = Number(btn.getAttribute('data-id'));
+              const rowData = cell.getRow().getData();
+              toggleMenuItem(id, rowData.isAvailable);
+            }
+          },
+        ],
+        pagination: true,
+        paginationSize: 10,
+        paginationSizeSelector: [5, 10, 20, 50],
+        movableColumns: true,
+        initialSort: [{ column: 'name', dir: 'asc' }],
+      });
+      
+      tabulatorRef.current = tabulatorInstance;
+    };
+    
+    initTable();
+
+    return () => {
+      if (tabulatorRef.current) {
+        tabulatorRef.current.destroy();
+        tabulatorRef.current = null;
+      }
+    };
+  }, [menuItems]);
+
   async function loadData() {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-      const res = await fetch('/api/my-restaurant', { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch('/api/my-restaurant', { headers: { Authorization: 'Bearer ' + token } });
       const data = await res.json();
       if (data.success && data.data) {
         setRestaurant(data.data.restaurant);
@@ -56,9 +149,9 @@ export default function RestaurantMenuPage() {
     if (!restaurant) return;
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
+      const res = await fetch('/api/restaurants/' + restaurant.id + '/menu', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ ...form, price: Number(form.price), imageUrl: menuImageUrl }),
       });
       const data = await res.json();
@@ -75,13 +168,15 @@ export default function RestaurantMenuPage() {
     if (!restaurant) return;
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/menu/${id}`, {
+      const res = await fetch('/api/restaurants/' + restaurant.id + '/menu/' + id, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ isAvailable: !current }),
       });
       const data = await res.json();
-      if (data.success) setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
+      if (data.success) {
+        setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
+      }
     } catch (e) { console.error(e); }
   }
 
@@ -94,7 +189,7 @@ export default function RestaurantMenuPage() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold">Mein Menü – {restaurant.name}</h1>
         <button
@@ -152,31 +247,8 @@ export default function RestaurantMenuPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
-          {menuItems.map((item) => (
-            <div key={item.id} className="flex items-center justify-between p-4 bg-white border rounded-lg">
-              <div className="flex items-center gap-4">
-                {item.imageUrl && <img src={item.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
-                <div>
-                  <p className="font-medium">
-                    {item.name}{' '}
-                    <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span>
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    {item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong>
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => toggleMenuItem(item.id, item.isAvailable)}
-                className={`text-xs px-3 py-1 rounded ${
-                  item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'
-                }`}
-              >
-                {item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}
-              </button>
-            </div>
-          ))}
+        <div className="bg-white border rounded-lg overflow-hidden">
+          <div ref={tableRef} className="w-full" />
         </div>
       )}
     </div>
