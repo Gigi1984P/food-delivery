@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* TabulatorJS Styles */
+@import 'tabulator-tables/dist/css/tabulator.min.css';
+
 :root {
   --foreground: #171717;
   --background: #ffffff;
