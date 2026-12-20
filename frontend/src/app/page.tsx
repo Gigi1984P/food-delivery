@@ -69,10 +69,10 @@ export default function Home() {
               Jetzt loslegen
             </Link>
             <Link
-              href="/admin"
+              href="/login"
               className="px-8 py-4 border-2 border-gray-300 text-gray-700 rounded-lg font-bold text-lg hover:bg-gray-100 transition-colors"
             >
-              Admin Dashboard
+              Anmelden
             </Link>
           </div>
         </div>

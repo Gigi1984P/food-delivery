@@ -27,7 +27,15 @@ export default function LoginPage() {
       const data = await res.json();
       if (data.success) {
         login(data.data.user, data.data.token);
-        router.push('/restaurants');
+        // Rollenbasierte Weiterleitung
+        const role = data.data.user.role;
+        if (role === 'admin') {
+          router.push('/admin');
+        } else if (role === 'restaurant') {
+          router.push('/restaurant-dashboard');
+        } else {
+          router.push('/restaurants');
+        }
       } else {
         setError(data.error || 'Anmeldung fehlgeschlagen');
       }
