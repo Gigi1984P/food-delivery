@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 interface AdminStats {
@@ -20,38 +23,47 @@ interface Order {
   items: any[];
 }
 
-async function getStats(): Promise<AdminStats | null> {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/admin/stats`, { next: { revalidate: 10 } });
-    const data = await res.json();
-    return data.data || null;
-  } catch {
-    return null;
+const statusColors: Record<string, string> = {
+  pending: 'bg-yellow-100 text-yellow-800',
+  confirmed: 'bg-blue-100 text-blue-800',
+  preparing: 'bg-orange-100 text-orange-800',
+  ready: 'bg-purple-100 text-purple-800',
+  delivered: 'bg-green-100 text-green-800',
+  cancelled: 'bg-red-100 text-red-800',
+};
+
+export default function AdminDashboard() {
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [statsRes, ordersRes] = await Promise.all([
+          fetch('/api/admin/stats'),
+          fetch('/api/admin/orders'),
+        ]);
+        const statsData = await statsRes.json();
+        const ordersData = await ordersRes.json();
+        if (statsData.success) setStats(statsData.data);
+        if (ordersData.success) setOrders(ordersData.data);
+      } catch (e) {
+        console.error('Failed to load admin data:', e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+      </div>
+    );
   }
-}
-
-async function getOrders(): Promise<Order[]> {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/admin/orders`, { next: { revalidate: 10 } });
-    const data = await res.json();
-    return data.data || [];
-  } catch {
-    return [];
-  }
-}
-
-export default async function AdminDashboard() {
-  const stats = await getStats();
-  const orders = await getOrders();
-
-  const statusColors: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    confirmed: 'bg-blue-100 text-blue-800',
-    preparing: 'bg-orange-100 text-orange-800',
-    ready: 'bg-purple-100 text-purple-800',
-    delivered: 'bg-green-100 text-green-800',
-    cancelled: 'bg-red-100 text-red-800',
-  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -64,7 +76,7 @@ export default async function AdminDashboard() {
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         {stats ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
             <StatCard title="Bestellungen" value={stats.totalOrders} />
             <StatCard title="Restaurants" value={stats.totalRestaurants} />
             <StatCard title="User" value={stats.totalUsers} />
