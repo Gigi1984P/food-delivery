@@ -6,7 +6,7 @@ import { useAuth } from '@/app/auth/AuthContext';
 
 export default function Navbar() {
   const { totalItems } = useCart();
-  const { user, isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, logout } = useAuth();
 
   return (
     <nav className="bg-white border-b sticky top-0 z-50">
@@ -25,15 +25,8 @@ export default function Navbar() {
           {isLoggedIn ? (
             <>
               <Link href="/orders" className="text-gray-700 hover:text-blue-600 text-sm">Meine Bestellungen</Link>
-              <div className="flex items-center gap-3">
-                <span className="text-sm text-gray-600">👤 {user?.name || user?.email}</span>
-                <button
-                  onClick={logout}
-                  className="text-sm text-red-600 hover:text-red-800"
-                >
-                  Abmelden
-                </button>
-              </div>
+              <Link href="/profile" className="text-gray-700 hover:text-blue-600 text-sm">Profil</Link>
+              <button onClick={logout} className="text-sm text-red-600 hover:text-red-800">Abmelden</button>
             </>
           ) : (
             <div className="flex gap-3">

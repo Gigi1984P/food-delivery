@@ -1,7 +1,8 @@
-import { pgTable, serial, varchar, timestamp, integer, decimal, pgEnum, boolean, text } from 'drizzle-orm/pg-core';
+import { pgTable, serial, varchar, timestamp, integer, decimal, pgEnum, boolean, text, jsonb } from 'drizzle-orm/pg-core';
 
 export const orderStatusEnum = pgEnum('order_status', ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled']);
 export const userRoleEnum = pgEnum('user_role', ['customer', 'restaurant', 'admin']);
+export const dayOfWeekEnum = pgEnum('day_of_week', ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -13,6 +14,17 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const userAddresses = pgTable('user_addresses', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  label: varchar('label', { length: 100 }), // z.B. "Zuhause", "Büro"
+  street: varchar('street', { length: 255 }).notNull(),
+  city: varchar('city', { length: 100 }).notNull(),
+  zipCode: varchar('zip_code', { length: 20 }).notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 export const restaurants = pgTable('restaurants', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 255 }).notNull(),
@@ -21,6 +33,12 @@ export const restaurants = pgTable('restaurants', {
   phone: varchar('phone', { length: 50 }),
   ownerId: integer('owner_id').references(() => users.id),
   isActive: boolean('is_active').default(true).notNull(),
+  // Liefergebiet
+  lat: decimal('lat', { precision: 10, scale: 8 }),
+  lng: decimal('lng', { precision: 11, scale: 8 }),
+  deliveryRadiusKm: integer('delivery_radius_km').default(5),
+  // Öffnungszeiten als JSON: [{ day: 'monday', open: '09:00', close: '22:00' }]
+  openingHours: jsonb('opening_hours').default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -31,6 +49,7 @@ export const menuItems = pgTable('menu_items', {
   description: text('description'),
   price: decimal('price', { precision: 10, scale: 2 }).notNull(),
   category: varchar('category', { length: 100 }),
+  imageUrl: varchar('image_url', { length: 500 }),
   isAvailable: boolean('is_available').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -43,6 +62,8 @@ export const orders = pgTable('orders', {
   status: orderStatusEnum('status').default('pending').notNull(),
   stripePaymentIntentId: varchar('stripe_payment_intent_id', { length: 255 }),
   deliveryAddress: varchar('delivery_address', { length: 500 }),
+  // Gespeicherte Adresse
+  userAddressId: integer('user_address_id').references(() => userAddresses.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

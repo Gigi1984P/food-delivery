@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, name } = await request.json();
+    const { email, password, name, role } = await request.json();
 
     if (!email || !password || password.length < 6) {
       return NextResponse.json(
@@ -25,10 +25,11 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordHash = await hashPassword(password);
+    const userRole = role === 'restaurant' ? 'restaurant' : 'customer';
 
     const [user] = await db
       .insert(users)
-      .values({ email, passwordHash, name: name || null })
+      .values({ email, passwordHash, name: name || null, role: userRole })
       .returning({ id: users.id, email: users.email, name: users.name, role: users.role });
 
     const token = await createToken({ userId: user.id, email: user.email, role: user.role });
