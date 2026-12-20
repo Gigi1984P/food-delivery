@@ -1,0 +1,184 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/app/auth/AuthContext';
+import ImageUploader from '@/app/components/ImageUploader';
+
+interface MenuItem {
+  id: number;
+  name: string;
+  description: string | null;
+  price: string;
+  category: string | null;
+  isAvailable: boolean;
+  imageUrl: string | null;
+  restaurantId: number;
+}
+
+interface Restaurant {
+  id: number;
+  name: string;
+}
+
+export default function RestaurantMenuPage() {
+  const router = useRouter();
+  const { isLoggedIn, user } = useAuth();
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
+  const [menuImageUrl, setMenuImageUrl] = useState('');
+
+  useEffect(() => {
+    if (!isLoggedIn) { router.push('/login'); return; }
+    if (user?.role !== 'restaurant') { router.push('/'); return; }
+    loadData();
+  }, [isLoggedIn, user, router]);
+
+  async function loadData() {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch('/api/my-restaurant', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      if (data.success && data.data) {
+        setRestaurant(data.data.restaurant);
+        setMenuItems(data.data.menuItems || []);
+      }
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  }
+
+  async function addMenuItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...form, price: Number(form.price), imageUrl: menuImageUrl }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMenuItems(prev => [...prev, data.data]);
+        setShowForm(false);
+        setForm({ name: '', description: '', price: '', category: '' });
+        setMenuImageUrl('');
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  async function toggleMenuItem(id: number, current: boolean) {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/menu/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isAvailable: !current }),
+      });
+      const data = await res.json();
+      if (data.success) setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
+    } catch (e) { console.error(e); }
+  }
+
+  if (loading) return <div className="flex justify-center py-20"><div className="animate-spin h-12 w-12 border-b-2 border-blue-600"></div></div>;
+
+  if (!restaurant) return (
+    <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+      <p className="text-gray-500 mb-4">Du hast noch kein Restaurant.</p>
+    </div>
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-8">
+        <h1 className="text-2xl font-bold">Mein Menü – {restaurant.name}</h1>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700"
+        >
+          {showForm ? 'Abbrechen' : '+ Gericht hinzufügen'}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={addMenuItem} className="bg-white border rounded-lg p-6 mb-6 space-y-3">
+          <input
+            value={form.name}
+            onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+            placeholder="Name"
+            required
+            className="w-full border rounded px-3 py-2"
+          />
+          <input
+            value={form.description}
+            onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+            placeholder="Beschreibung"
+            className="w-full border rounded px-3 py-2"
+          />
+          <div className="flex gap-2">
+            <input
+              type="number"
+              step="0.01"
+              value={form.price}
+              onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
+              placeholder="Preis (€)"
+              required
+              className="flex-1 border rounded px-3 py-2"
+            />
+            <input
+              value={form.category}
+              onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+              placeholder="Kategorie"
+              className="flex-1 border rounded px-3 py-2"
+            />
+          </div>
+          <ImageUploader label="Gericht-Bild" onUpload={setMenuImageUrl} />
+          <button type="submit" className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Speichern
+          </button>
+        </form>
+      )}
+
+      {menuItems.length === 0 ? (
+        <div className="text-center py-16">
+          <p className="text-gray-500 mb-4">Noch keine Gerichte im Menü.</p>
+          <button onClick={() => setShowForm(true)} className="px-6 py-3 bg-green-600 text-white rounded-lg">
+            Erstes Gericht hinzufügen
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {menuItems.map((item) => (
+            <div key={item.id} className="flex items-center justify-between p-4 bg-white border rounded-lg">
+              <div className="flex items-center gap-4">
+                {item.imageUrl && <img src={item.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
+                <div>
+                  <p className="font-medium">
+                    {item.name}{' '}
+                    <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span>
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    {item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => toggleMenuItem(item.id, item.isAvailable)}
+                className={`text-xs px-3 py-1 rounded ${
+                  item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'
+                }`}
+              >
+                {item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

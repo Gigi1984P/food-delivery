@@ -2,26 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
-import ImageUploader from '@/app/components/ImageUploader';
 
 interface Order { id: number; totalAmount: string; status: string; deliveryAddress: string | null; createdAt: string; user: any; }
 interface Restaurant {
   id: number; name: string; isApproved: boolean; isActive: boolean;
   imageUrl: string | null; bannerUrl: string | null;
-  address: string | null; phone: string | null;
-  deliveryTimeMin: number | null; deliveryTimeMax: number | null;
-  description: string | null;
 }
-interface MenuItem { id: number; name: string; description: string | null; price: string; category: string | null; isAvailable: boolean; imageUrl: string | null; }
-
-const DAYS = [
-  { key: 'monday', label: 'Montag' }, { key: 'tuesday', label: 'Dienstag' },
-  { key: 'wednesday', label: 'Mittwoch' }, { key: 'thursday', label: 'Donnerstag' },
-  { key: 'friday', label: 'Freitag' }, { key: 'saturday', label: 'Samstag' },
-  { key: 'sunday', label: 'Sonntag' },
-];
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800', confirmed: 'bg-blue-100 text-blue-800',
@@ -36,19 +24,11 @@ const nextStatus: Record<string, string | null> = {
 
 export default function RestaurantDashboard() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { isLoggedIn, user } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [openingHours, setOpeningHours] = useState<Record<string, { open: string; close: string }>>({});
-  const [tab, setTab] = useState<'orders' | 'menu'>((searchParams.get('tab') as 'orders' | 'menu') || 'orders');
   const [orderFilter, setOrderFilter] = useState<'active' | 'delivered' | 'cancelled' | 'all'>('active');
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: '', description: '', price: '', category: '' });
-  const [menuImageUrl, setMenuImageUrl] = useState('');
-  const [settingsForm, setSettingsForm] = useState({ address: '', phone: '', description: '', deliveryTimeMin: 30, deliveryTimeMax: 60 });
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -64,103 +44,10 @@ export default function RestaurantDashboard() {
       const data = await res.json();
       if (data.success && data.data.restaurant) {
         setRestaurant(data.data.restaurant);
-        setOrders(data.data.orders || []);
-        setMenuItems(data.data.menuItems || []);
-        setSettingsForm({
-          address: data.data.restaurant.address || '',
-          phone: data.data.restaurant.phone || '',
-          description: data.data.restaurant.description || '',
-          deliveryTimeMin: data.data.restaurant.deliveryTimeMin || 30,
-          deliveryTimeMax: data.data.restaurant.deliveryTimeMax || 60,
-        });
-        if (data.data.restaurant.openingHours) {
-          const oh = Array.isArray(data.data.restaurant.openingHours) ? data.data.restaurant.openingHours : [];
-          const map: Record<string, { open: string; close: string }> = {};
-          oh.forEach((h: any) => { map[h.day] = { open: h.open, close: h.close }; });
-          setOpeningHours(map);
-        }
+        setOrders(data.data.orders || [])
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
-  }
-
-  async function saveSettings() {
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/settings`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(settingsForm),
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert('Einstellungen gespeichert!');
-        setRestaurant(prev => prev ? { ...prev, ...settingsForm } : prev);
-      }
-    } catch (e) { console.error(e); }
-  }
-
-  async function saveOpeningHours() {
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    const hours = Object.entries(openingHours).map(([day, times]) => ({ day, open: times.open, close: times.close }));
-    try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/hours`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ openingHours: hours }),
-      });
-      if (res.ok) alert('Öffnungszeiten gespeichert!');
-    } catch (e) { console.error(e); }
-  }
-
-  async function updateRestaurantImage(field: 'imageUrl' | 'bannerUrl', url: string) {
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/image`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ [field]: url }),
-      });
-      const data = await res.json();
-      if (data.success) setRestaurant(prev => prev ? { ...prev, [field]: url } : prev);
-    } catch (e) { console.error(e); }
-  }
-
-  async function addMenuItem(e: React.FormEvent) {
-    e.preventDefault();
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/menu`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...form, price: Number(form.price), imageUrl: menuImageUrl }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setMenuItems(prev => [...prev, data.data]);
-        setShowForm(false);
-        setForm({ name: '', description: '', price: '', category: '' });
-        setMenuImageUrl('');
-      }
-    } catch (e) { console.error(e); }
-  }
-
-  async function toggleMenuItem(id: number, current: boolean) {
-    if (!restaurant) return;
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch(`/api/restaurants/${restaurant.id}/menu/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ isAvailable: !current }),
-      });
-      const data = await res.json();
-      if (data.success) setMenuItems(prev => prev.map(m => m.id === id ? { ...m, isAvailable: !current } : m));
-    } catch (e) { console.error(e); }
   }
 
   async function updateOrderStatus(orderId: number, newStatus: string) {
@@ -215,93 +102,40 @@ export default function RestaurantDashboard() {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-6">
-        {(['orders', 'menu'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-lg font-medium ${tab === t ? 'bg-blue-600 text-white' : 'bg-white border hover:bg-gray-50'}`}
+      <h2 className="text-lg font-semibold mb-4">Bestellungen ({orders.length})</h2>
+
+      <div className="flex gap-2 mb-4">
+        {(['active', 'delivered', 'cancelled', 'all'] as const).map((f) => (
+          <button key={f} onClick={() => setOrderFilter(f)}
+            className={`px-3 py-1 rounded text-sm ${orderFilter === f ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
-            {t === 'orders' ? `Bestellungen (${orders.length})` : `Menü (${menuItems.length})`}
+            {f === 'active' ? 'Aktiv' : f === 'delivered' ? 'Abgeschlossen' : f === 'cancelled' ? 'Storniert' : 'Alle'}
           </button>
         ))}
       </div>
 
-      {tab === 'orders' && (
-        <div>
-          <div className="flex gap-2 mb-4">
-            {(['active', 'delivered', 'cancelled', 'all'] as const).map((f) => (
-              <button key={f} onClick={() => setOrderFilter(f)}
-                className={`px-3 py-1 rounded text-sm ${orderFilter === f ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-              >
-                {f === 'active' ? 'Aktiv' : f === 'delivered' ? 'Abgeschlossen' : f === 'cancelled' ? 'Storniert' : 'Alle'}
-              </button>
+      <div className="bg-white border rounded-lg overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Kunde</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
+          <tbody className="divide-y">
+            {filteredOrders.map((order) => (
+              <tr key={order.id} className="hover:bg-gray-50">
+                <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
+                <td className="px-4 py-3">{order.user?.name || order.user?.email || '–'}</td>
+                <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
+                <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
+                <td className="px-4 py-3">
+                  {nextStatus[order.status] ? (
+                    <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)}
+                      className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    >→ {nextStatus[order.status]}</button>
+                  ) : <span className="text-xs text-gray-400">Fertig</span>}
+                </td>
+              </tr>
             ))}
-          </div>
-          <div className="bg-white border rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-100"><tr><th className="px-4 py-3 text-left">#ID</th><th className="px-4 py-3 text-left">Kunde</th><th className="px-4 py-3 text-left">Betrag</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left">Aktion</th></tr></thead>
-              <tbody className="divide-y">
-                {filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3"><Link href={`/orders/${order.id}`} className="text-blue-600 hover:underline">#{order.id}</Link></td>
-                    <td className="px-4 py-3">{order.user?.name || order.user?.email || '–'}</td>
-                    <td className="px-4 py-3">{Number(order.totalAmount).toFixed(2)} €</td>
-                    <td className="px-4 py-3"><span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${statusColors[order.status]}`}>{order.status}</span></td>
-                    <td className="px-4 py-3">
-                      {nextStatus[order.status] ? (
-                        <button onClick={() => updateOrderStatus(order.id, nextStatus[order.status]!)}
-                          className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
-                        >→ {nextStatus[order.status]}</button>
-                      ) : <span className="text-xs text-gray-400">Fertig</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {tab === 'menu' && (
-        <div>
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold">Speisekarte</h2>
-            <button onClick={() => setShowForm(!showForm)} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm">
-              {showForm ? 'Abbrechen' : '+ Gericht hinzufügen'}
-            </button>
-          </div>
-
-          {showForm && (
-            <form onSubmit={addMenuItem} className="bg-white border rounded-lg p-4 mb-4 space-y-3">
-              <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Name" required className="w-full border rounded px-3 py-2" />
-              <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Beschreibung" className="w-full border rounded px-3 py-2" />
-              <div className="flex gap-2">
-                <input type="number" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="Preis (€)" required className="flex-1 border rounded px-3 py-2" />
-                <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} placeholder="Kategorie" className="flex-1 border rounded px-3 py-2" />
-              </div>
-              <ImageUploader label="Gericht-Bild" onUpload={setMenuImageUrl} />
-              <button type="submit" className="w-full py-2 bg-blue-600 text-white rounded-lg">Speichern</button>
-            </form>
-          )}
-
-          <div className="space-y-2">
-            {menuItems.map((item) => (
-              <div key={item.id} className="flex items-center justify-between p-4 bg-white border rounded-lg">
-                <div className="flex items-center gap-4">
-                  {item.imageUrl && <img src={item.imageUrl} alt="" className="w-16 h-16 rounded object-cover" />}
-                  <div>
-                    <p className="font-medium">{item.name} <span className="text-gray-400">({item.category || 'Keine Kategorie'})</span></p>
-                    <p className="text-sm text-gray-600">{item.description || '–'} — <strong>{Number(item.price).toFixed(2)} €</strong></p>
-                  </div>
-                </div>
-                <button onClick={() => toggleMenuItem(item.id, item.isAvailable)}
-                  className={`text-xs px-3 py-1 rounded ${item.isAvailable ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}
-                >{item.isAvailable ? 'Verfügbar' : 'Nicht verfügbar'}</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

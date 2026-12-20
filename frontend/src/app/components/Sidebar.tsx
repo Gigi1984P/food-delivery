@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/app/auth/AuthContext';
 
 interface NavItem {
@@ -20,7 +20,7 @@ const customerNav: NavItem[] = [
 
 const restaurantNav: NavItem[] = [
   { label: 'Bestellungen', href: '/restaurant-dashboard', icon: '📊' },
-  { label: 'Mein Menü', href: '/restaurant-dashboard?tab=menu', icon: '🍴' },
+  { label: 'Mein Menü', href: '/restaurant-menu', icon: '🍴' },
   { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
   { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
@@ -35,7 +35,6 @@ const adminNav: NavItem[] = [
 export default function Sidebar() {
   const { user, logout, isLoggedIn } = useAuth();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -48,29 +47,8 @@ export default function Sidebar() {
   if (user?.role === 'restaurant') navItems = restaurantNav;
   if (user?.role === 'admin') navItems = adminNav;
 
-  function isItemActive(item: NavItem): boolean {
-    const itemPath = item.href.split('?')[0];
-    const itemParams = item.href.includes('?') ? new URLSearchParams(item.href.split('?')[1]) : new URLSearchParams();
-    
-    // Base pathname match
-    if (pathname !== itemPath && !pathname.startsWith(itemPath + '/')) return false;
-    
-    // If item has query params, check them
-    for (const [key, value] of itemParams.entries()) {
-      if (searchParams.get(key) !== value) return false;
-    }
-    
-    // Special case: /restaurant-dashboard Bestellungen should NOT be active when tab=menu
-    if (itemPath === '/restaurant-dashboard' && !itemParams.get('tab')) {
-      if (searchParams.get('tab') === 'menu') return false;
-    }
-    
-    return true;
-  }
-
   return (
     <>
-      {/* Mobile overlay */}
       {mobileOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -78,7 +56,6 @@ export default function Sidebar() {
         />
       )}
 
-      {/* Mobile toggle button */}
       <button
         onClick={() => setMobileOpen(!mobileOpen)}
         className="fixed top-14 left-4 z-50 lg:hidden bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg p-2 shadow-lg"
@@ -92,7 +69,6 @@ export default function Sidebar() {
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="flex flex-col h-full">
-          {/* Header */}
           <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
             <Link href="/" className="text-xl font-bold text-blue-600">Food Delivery</Link>
             <button
@@ -104,16 +80,14 @@ export default function Sidebar() {
             </button>
           </div>
 
-          {/* User info */}
           <div className="p-4 border-b dark:border-gray-700">
             <p className="font-medium truncate">{user?.name || user?.email}</p>
             <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
           </div>
 
-          {/* Navigation */}
           <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
             {navItems.map((item) => {
-              const isActive = isItemActive(item);
+              const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               return (
                 <Link
                   key={item.href}
@@ -131,7 +105,6 @@ export default function Sidebar() {
             })}
           </nav>
 
-          {/* Footer */}
           <div className="p-4 border-t dark:border-gray-700">
             <button
               onClick={logout}
