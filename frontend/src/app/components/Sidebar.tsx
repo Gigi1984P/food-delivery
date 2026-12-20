@@ -21,7 +21,6 @@ const customerNav: NavItem[] = [
 const restaurantNav: NavItem[] = [
   { label: 'Bestellungen', href: '/restaurant-dashboard', icon: '📊' },
   { label: 'Mein Menü', href: '/restaurant-menu', icon: '🍴' },
-  { label: 'Meine Bestellungen', href: '/orders', icon: '📦' },
   { label: 'Einstellungen', href: '/profile', icon: '⚙️' },
 ];
 
