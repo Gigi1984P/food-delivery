@@ -22,17 +22,19 @@ export default function Navbar() {
               </span>
             )}
           </Link>
-          <Link href="/admin" className="text-gray-500 hover:text-blue-600 text-sm">Admin</Link>
           {isLoggedIn ? (
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-600">👤 {user?.name || user?.email}</span>
-              <button
-                onClick={logout}
-                className="text-sm text-red-600 hover:text-red-800"
-              >
-                Abmelden
-              </button>
-            </div>
+            <>
+              <Link href="/orders" className="text-gray-700 hover:text-blue-600 text-sm">Meine Bestellungen</Link>
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-600">👤 {user?.name || user?.email}</span>
+                <button
+                  onClick={logout}
+                  className="text-sm text-red-600 hover:text-red-800"
+                >
+                  Abmelden
+                </button>
+              </div>
+            </>
           ) : (
             <div className="flex gap-3">
               <Link href="/login" className="text-sm text-blue-600 hover:text-blue-800">Anmelden</Link>
