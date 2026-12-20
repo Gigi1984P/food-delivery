@@ -77,11 +77,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-gray-400 py-8 px-4 text-center text-sm">
-        <p>© 2024 Food Delivery. Alle Rechte vorbehalten.</p>
-      </footer>
     </div>
   );
 }

@@ -4,10 +4,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db, orders, orderItems } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const allOrders = await db.select().from(orders);
-    return NextResponse.json({ success: true, data: allOrders });
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return NextResponse.json({ success: false, error: 'Nicht authentifiziert' }, { status: 401 });
+    }
+    const token = authHeader.slice(7);
+    const payload = await verifyToken(token);
+    if (!payload?.userId) {
+      return NextResponse.json({ success: false, error: 'Ungültiger Token' }, { status: 401 });
+    }
+
+    const userOrders = await db.select().from(orders).where(eq(orders.userId, Number(payload.userId)));
+    return NextResponse.json({ success: true, data: userOrders });
   } catch (error) {
     console.error('GET orders error:', error);
     return NextResponse.json(
@@ -16,6 +26,8 @@ export async function GET() {
     );
   }
 }
+
+import { eq } from 'drizzle-orm';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +43,6 @@ export async function POST(request: NextRequest) {
     }
 
     const { restaurantId, items, deliveryAddress } = await request.json();
-    // items: [{ menuItemId, quantity, unitPrice }]
 
     if (!restaurantId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json(

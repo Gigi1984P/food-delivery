@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import { CartProvider } from './cart/CartContext';
 import { AuthProvider } from './auth/AuthContext';
 
@@ -16,11 +17,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className="antialiased bg-gray-50">
+      <body className="antialiased bg-gray-50 min-h-screen flex flex-col">
         <AuthProvider>
           <CartProvider>
             <Navbar />
-            {children}
+            <main className="flex-1">{children}</main>
+            <Footer />
           </CartProvider>
         </AuthProvider>
       </body>

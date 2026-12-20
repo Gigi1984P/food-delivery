@@ -12,14 +12,12 @@ export async function GET() {
       return NextResponse.json({ success: true, data: [] });
     }
 
-    // User und Restaurant IDs sammeln
     const userIds = [...new Set(allOrders.map(o => o.userId).filter((id): id is number => id !== null))];
     const restaurantIds = [...new Set(allOrders.map(o => o.restaurantId).filter((id): id is number => id !== null))];
     const orderIds = allOrders.map(o => o.id);
 
-    // Zugehörige Daten laden
     const userRows = userIds.length > 0 
-      ? await db.select().from(users).where(inArray(users.id, userIds))
+      ? await db.select({ id: users.id, email: users.email, name: users.name }).from(users).where(inArray(users.id, userIds))
       : [];
     const restaurantRows = restaurantIds.length > 0
       ? await db.select().from(restaurants).where(inArray(restaurants.id, restaurantIds))
@@ -33,7 +31,6 @@ export async function GET() {
       ? await db.select().from(menuItems).where(inArray(menuItems.id, itemIds))
       : [];
 
-    // Mappen
     const result = allOrders.map(order => ({
       ...order,
       user: userRows.find(u => u.id === order.userId) || null,
