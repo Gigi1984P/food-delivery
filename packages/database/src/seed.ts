@@ -12,238 +12,280 @@ async function main() {
   await client.connect();
   const db = drizzle(client, { schema });
 
-  console.log('🌱 Starte Seed...\n');
+  console.log('🌱 Starte Neapel Seed...\n');
 
-  // ─── USERS ────────────────────────────────────────────────
+  // ─── USERS (Kunden) ─────────────────────────────────────────
   const customerUsers = await db.insert(schema.users).values([
-    { email: 'demo-anna@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Anna Müller', phone: '0171-1234567', role: 'customer' },
-    { email: 'demo-ben@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Ben Schmidt', phone: '0172-2345678', role: 'customer' },
-    { email: 'demo-clara@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Clara Fischer', phone: '0173-3456789', role: 'customer' },
-    { email: 'demo-david@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'David Weber', phone: '0174-4567890', role: 'customer' },
-    { email: 'demo-elena@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Elena Hoffmann', phone: '0175-5678901', role: 'customer' },
+    { email: 'demo-marco-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Marco Rossi', phone: '338-1234567', role: 'customer' },
+    { email: 'demo-giulia-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Giulia Bianchi', phone: '339-2345678', role: 'customer' },
+    { email: 'demo-luca-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Luca Verdi', phone: '340-3456789', role: 'customer' },
+    { email: 'demo-anna-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Anna Esposito', phone: '341-4567890', role: 'customer' },
+    { email: 'demo-francesco-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Francesco Romano', phone: '342-5678901', role: 'customer' },
   ]).returning();
   console.log(`👥 ${customerUsers.length} Kunden erstellt`);
 
+  // ─── ADMIN ──────────────────────────────────────────────────
   const adminUser = await db.insert(schema.users).values([
-    { email: 'admin@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Admin User', phone: '0201-123456', role: 'admin' },
+    { email: 'admin-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Admin Napoli', phone: '081-123456', role: 'admin' },
   ]).returning();
   console.log(`🔧 1 Admin erstellt`);
 
-  // ─── RESTAURANT OWNERS ────────────────────────────────────
+  // ─── RESTAURANT OWNERS ─────────────────────────────────────
   const restaurantOwners = await db.insert(schema.users).values([
-    { email: 'owner-sushi@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Kenji Tanaka', phone: '0211-987654', role: 'restaurant' },
-    { email: 'owner-doener@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Mehmet Yilmaz', phone: '0231-876543', role: 'restaurant' },
-    { email: 'owner-italia@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Giovanni Rossi', phone: '0241-765432', role: 'restaurant' },
-    { email: 'owner-mexican@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Carlos Rivera', phone: '0251-654321', role: 'restaurant' },
-    { email: 'owner-indian@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Rajesh Patel', phone: '0261-543210', role: 'restaurant' },
+    { email: 'owner-michele-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Antonio Michele', phone: '081-987654', role: 'restaurant' },
+    { email: 'owner-sorbillo-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Gino Sorbillo', phone: '081-876543', role: 'restaurant' },
+    { email: 'owner-starita-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Antonio Starita', phone: '081-765432', role: 'restaurant' },
+    { email: 'owner-nennella-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Carmine Nennella', phone: '081-654321', role: 'restaurant' },
+    { email: 'owner-bellini-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: 'Roberto Bellini', phone: '081-543210', role: 'restaurant' },
+    { email: 'owner-portalba-napoli@fooddelivery.test', passwordHash: DEMO_PASSWORD_HASH, name: "Maria Port'Alba", phone: '081-432109', role: 'restaurant' },
   ]).returning();
   console.log(`🏪 ${restaurantOwners.length} Restaurant-Besitzer erstellt`);
 
   // ─── RESTAURANTS ────────────────────────────────────────────
   const restaurants = await db.insert(schema.restaurants).values([
     {
-      name: 'Sushi Master',
-      description: 'Authentisches japanisches Sushi und Sashimi, frisch zubereitet von unserem Sushi-Meister.',
-      address: 'Sushistrasse 12, 44135 Dortmund',
-      phone: '0211-987654',
+      name: "L'Antica Pizzeria da Michele",
+      description: 'Die echte neapolitanische Pizza seit 1870. Luftiger Teig, frische Zutaten, Holzofen.',
+      address: 'Via Cesare Sersale 1, 80139 Napoli',
+      phone: '081-987654',
       ownerId: restaurantOwners[0].id,
       isActive: true,
       isApproved: true,
-      lat: '51.5139',
-      lng: '7.4653',
-      deliveryRadiusKm: 7,
-      deliveryTimeMin: 25,
-      deliveryTimeMax: 45,
-      openingHours: [
-        { day: 0, open: '12:00', close: '22:00' },
-        { day: 1, open: '11:30', close: '22:00' },
-        { day: 2, open: '11:30', close: '22:00' },
-        { day: 3, open: '11:30', close: '22:00' },
-        { day: 4, open: '11:30', close: '22:00' },
-        { day: 5, open: '11:30', close: '23:00' },
-        { day: 6, open: '12:00', close: '23:00' },
-      ],
-      minOrderAmount: '15.00',
-      shippingFee: '2.50',
-    },
-    {
-      name: 'Oasis Döner',
-      description: 'Der beste Döner in der Stadt! Frisches Fleisch, hausgemachte Soßen und knuspriges Brot.',
-      address: 'Kebaballee 5, 44137 Dortmund',
-      phone: '0231-876543',
-      ownerId: restaurantOwners[1].id,
-      isActive: true,
-      isApproved: true,
-      lat: '51.5080',
-      lng: '7.4700',
+      lat: '40.8500',
+      lng: '14.2680',
       deliveryRadiusKm: 5,
-      deliveryTimeMin: 15,
-      deliveryTimeMax: 30,
-      openingHours: [
-        { day: 0, open: '11:00', close: '23:00' },
-        { day: 1, open: '10:00', close: '24:00' },
-        { day: 2, open: '10:00', close: '24:00' },
-        { day: 3, open: '10:00', close: '24:00' },
-        { day: 4, open: '10:00', close: '24:00' },
-        { day: 5, open: '10:00', close: '24:00' },
-        { day: 6, open: '11:00', close: '23:00' },
-      ],
-      minOrderAmount: '8.00',
-      shippingFee: '1.50',
-    },
-    {
-      name: 'La Bella Italia',
-      description: 'Traditionelle italienische Küche mit hausgemachter Pasta und Steinofenpizza.',
-      address: 'Piazza Roma 8, 44139 Dortmund',
-      phone: '0241-765432',
-      ownerId: restaurantOwners[2].id,
-      isActive: true,
-      isApproved: true,
-      lat: '51.5200',
-      lng: '7.4600',
-      deliveryRadiusKm: 8,
-      deliveryTimeMin: 30,
-      deliveryTimeMax: 50,
-      openingHours: [
-        { day: 0, open: '12:00', close: '22:00' },
-        { day: 1, open: '11:00', close: '22:00' },
-        { day: 2, open: '11:00', close: '22:00' },
-        { day: 3, open: '11:00', close: '22:00' },
-        { day: 4, open: '11:00', close: '22:00' },
-        { day: 5, open: '11:00', close: '23:00' },
-        { day: 6, open: '12:00', close: '23:00' },
-      ],
-      minOrderAmount: '20.00',
-      shippingFee: '3.00',
-    },
-    {
-      name: 'Taco Loco',
-      description: 'Mexikanische Street Food Spezialitäten: Tacos, Burritos, Quesadillas und mehr!',
-      address: 'Calle Grande 15, 44145 Dortmund',
-      phone: '0251-654321',
-      ownerId: restaurantOwners[3].id,
-      isActive: true,
-      isApproved: true,
-      lat: '51.5050',
-      lng: '7.4750',
-      deliveryRadiusKm: 6,
       deliveryTimeMin: 20,
       deliveryTimeMax: 40,
       openingHours: [
-        { day: 0, open: '13:00', close: '22:00' },
-        { day: 1, open: '12:00', close: '22:00' },
-        { day: 2, open: '12:00', close: '22:00' },
-        { day: 3, open: '12:00', close: '22:00' },
-        { day: 4, open: '12:00', close: '23:00' },
-        { day: 5, open: '12:00', close: '24:00' },
-        { day: 6, open: '13:00', close: '24:00' },
+        { day: 'monday', open: '11:00', close: '23:00' },
+        { day: 'tuesday', open: '11:00', close: '23:00' },
+        { day: 'wednesday', open: '11:00', close: '23:00' },
+        { day: 'thursday', open: '11:00', close: '23:00' },
+        { day: 'friday', open: '11:00', close: '24:00' },
+        { day: 'saturday', open: '11:00', close: '24:00' },
+        { day: 'sunday', open: '11:00', close: '23:00' },
       ],
-      minOrderAmount: '12.00',
+      minOrderAmount: '10.00',
+      shippingFee: '1.50',
+    },
+    {
+      name: 'Sorbillo',
+      description: 'Historische Pizzeria im Herzen der Altstadt. Hoher, luftiger Teig mit echten Zutaten.',
+      address: 'Via dei Tribunali 32, 80138 Napoli',
+      phone: '081-876543',
+      ownerId: restaurantOwners[1].id,
+      isActive: true,
+      isApproved: true,
+      lat: '40.8510',
+      lng: '14.2580',
+      deliveryRadiusKm: 4,
+      deliveryTimeMin: 20,
+      deliveryTimeMax: 35,
+      openingHours: [
+        { day: 'monday', open: '12:00', close: '23:30' },
+        { day: 'tuesday', open: '12:00', close: '23:30' },
+        { day: 'wednesday', open: '12:00', close: '23:30' },
+        { day: 'thursday', open: '12:00', close: '23:30' },
+        { day: 'friday', open: '12:00', close: '24:00' },
+        { day: 'saturday', open: '12:00', close: '24:00' },
+        { day: 'sunday', open: '12:00', close: '23:00' },
+      ],
+      minOrderAmount: '8.00',
+      shippingFee: '1.00',
+    },
+    {
+      name: 'Pizzeria Starita',
+      description: 'Berühmte neapolitanische Pizzeria mit Holzofen. Spezialitäten: Pizza Fritta und Angioletto.',
+      address: 'Via Materdei 27, 80136 Napoli',
+      phone: '081-765432',
+      ownerId: restaurantOwners[2].id,
+      isActive: true,
+      isApproved: true,
+      lat: '40.8520',
+      lng: '14.2480',
+      deliveryRadiusKm: 6,
+      deliveryTimeMin: 25,
+      deliveryTimeMax: 45,
+      openingHours: [
+        { day: 'monday', open: '12:00', close: '23:00' },
+        { day: 'tuesday', open: '12:00', close: '23:00' },
+        { day: 'wednesday', open: '12:00', close: '23:00' },
+        { day: 'thursday', open: '12:00', close: '23:00' },
+        { day: 'friday', open: '12:00', close: '24:00' },
+        { day: 'saturday', open: '12:00', close: '24:00' },
+        { day: 'sunday', open: '12:00', close: '23:00' },
+      ],
+      minOrderAmount: '10.00',
       shippingFee: '2.00',
     },
     {
-      name: 'Spice of India',
-      description: 'Aromatische indische Currys, Tandoori-Gerichte und frisches Naan-Brot.',
-      address: 'Maharaja Street 22, 44147 Dortmund',
-      phone: '0261-543210',
+      name: 'Trattoria Nennella',
+      description: 'Traditionelle Trattoria in der Altstadt. Hausgemachte neapolitanische Küche zu fairen Preisen.',
+      address: 'Vico Lungo Teatro Nuovo 103, 80134 Napoli',
+      phone: '081-654321',
+      ownerId: restaurantOwners[3].id,
+      isActive: true,
+      isApproved: true,
+      lat: '40.8480',
+      lng: '14.2550',
+      deliveryRadiusKm: 3,
+      deliveryTimeMin: 20,
+      deliveryTimeMax: 35,
+      openingHours: [
+        { day: 'monday', open: '12:00', close: '15:00' },
+        { day: 'tuesday', open: '12:00', close: '15:00' },
+        { day: 'wednesday', open: '12:00', close: '15:00' },
+        { day: 'thursday', open: '12:00', close: '15:00' },
+        { day: 'friday', open: '12:00', close: '15:00' },
+        { day: 'saturday', open: '12:00', close: '15:00' },
+        { day: 'sunday', open: '12:00', close: '15:00' },
+      ],
+      minOrderAmount: '12.00',
+      shippingFee: '1.50',
+    },
+    {
+      name: 'Osteria Il Bellini',
+      description: 'Elegante Osteria nahe dem Teatro Bellini. Spezialitäten aus dem Meer und neapolitanische Tradition.',
+      address: 'Via Santa Maria di Costantinopoli 79, 80138 Napoli',
+      phone: '081-543210',
       ownerId: restaurantOwners[4].id,
       isActive: true,
       isApproved: true,
-      lat: '51.5180',
-      lng: '7.4500',
-      deliveryRadiusKm: 8,
-      deliveryTimeMin: 35,
-      deliveryTimeMax: 55,
+      lat: '40.8490',
+      lng: '14.2520',
+      deliveryRadiusKm: 5,
+      deliveryTimeMin: 30,
+      deliveryTimeMax: 50,
       openingHours: [
-        { day: 0, open: '12:00', close: '22:30' },
-        { day: 1, open: '11:30', close: '22:30' },
-        { day: 2, open: '11:30', close: '22:30' },
-        { day: 3, open: '11:30', close: '22:30' },
-        { day: 4, open: '11:30', close: '22:30' },
-        { day: 5, open: '11:30', close: '23:00' },
-        { day: 6, open: '12:00', close: '23:00' },
+        { day: 'monday', open: '19:00', close: '23:00' },
+        { day: 'tuesday', open: '19:00', close: '23:00' },
+        { day: 'wednesday', open: '19:00', close: '23:00' },
+        { day: 'thursday', open: '19:00', close: '23:00' },
+        { day: 'friday', open: '19:00', close: '24:00' },
+        { day: 'saturday', open: '19:00', close: '24:00' },
+        { day: 'sunday', open: '12:00', close: '15:00' },
       ],
-      minOrderAmount: '18.00',
-      shippingFee: '2.50',
+      minOrderAmount: '25.00',
+      shippingFee: '3.00',
+    },
+    {
+      name: "Antica Pizzeria Port'Alba",
+      description: 'Die älteste Pizzeria Neapels, seit 1738 aktiv. Geschichte und Tradition in jedem Bissen.',
+      address: "Via Port'Alba 18, 80134 Napoli",
+      phone: '081-432109',
+      ownerId: restaurantOwners[5].id,
+      isActive: true,
+      isApproved: true,
+      lat: '40.8470',
+      lng: '14.2500',
+      deliveryRadiusKm: 4,
+      deliveryTimeMin: 20,
+      deliveryTimeMax: 35,
+      openingHours: [
+        { day: 'monday', open: '11:00', close: '23:00' },
+        { day: 'tuesday', open: '11:00', close: '23:00' },
+        { day: 'wednesday', open: '11:00', close: '23:00' },
+        { day: 'thursday', open: '11:00', close: '23:00' },
+        { day: 'friday', open: '11:00', close: '24:00' },
+        { day: 'saturday', open: '11:00', close: '24:00' },
+        { day: 'sunday', open: '11:00', close: '23:00' },
+      ],
+      minOrderAmount: '8.00',
+      shippingFee: '1.00',
     },
   ]).returning();
   console.log(`🏪 ${restaurants.length} Restaurants erstellt`);
 
   // ─── MENU ITEMS ─────────────────────────────────────────────
-  const menuData: { restaurantIdx: number; items: Omit<typeof schema.menuItems.$inferInsert, 'id' | 'createdAt' | 'restaurantId'>[] }[] = [
+  const menuData = [
     {
       restaurantIdx: 0,
       items: [
-        { name: 'Salmon Nigiri (6 Stück)', description: 'Frischer Lachs auf japanischem Sushi-Reis', price: '9.50', category: 'Sushi', isAvailable: true },
-        { name: 'Tuna Maki (8 Stück)', description: 'Thunfisch, Avocado und Sesam', price: '8.90', category: 'Sushi', isAvailable: true },
-        { name: 'Sashimi Mix (12 Stück)', description: 'Auswahl an frischem Lachs, Thunfisch und Garnelen', price: '16.50', category: 'Sashimi', isAvailable: true },
-        { name: 'Dragon Roll', description: 'Gebackene Garnelen, Avocado und Unagi-Sauce', price: '12.90', category: 'Special Rolls', isAvailable: true },
-        { name: 'Edamame', description: 'Gedämpfte junge Sojabohnen mit Meersalz', price: '4.50', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Miso Suppe', description: 'Traditionelle japanische Misosuppe mit Tofu und Wakame', price: '3.50', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Gyoza (6 Stück)', description: 'Knusprig gebratene Teigtaschen mit Hähnchenfüllung', price: '6.90', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Tempura Garnelen', description: 'Knusprig frittierte Riesengarnelen', price: '10.50', category: 'Tempura', isAvailable: true },
-        { name: 'Green Tea Mochi (3 Stück)', description: 'Klebrige Reiskuchen mit Matcha-Füllung', price: '5.50', category: 'Desserts', isAvailable: true },
-        { name: 'Matcha Latte', description: 'Cremiger japanischer Grüntee-Latte', price: '4.00', category: 'Getränke', isAvailable: true },
+        { name: 'Margherita', description: 'San Marzano Tomaten, Büffelmozzarella, frisches Basilikum', price: '5.50', category: 'Pizza', isAvailable: true },
+        { name: 'Marinara', description: 'Tomaten, Knoblauch, Oregano, natives Olivenöl', price: '4.50', category: 'Pizza', isAvailable: true },
+        { name: 'Pizza Fritta', description: 'Frittierter Pizzateig mit Ricotta, Salami und Pfeffer', price: '6.00', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Calzone', description: 'Gefüllt mit Ricotta, Salami und Mozzarella', price: '7.00', category: 'Pizza', isAvailable: true },
+        { name: 'Pommes Frites', description: 'Frisch frittierte, knusprige Kartoffeln', price: '3.50', category: 'Beilagen', isAvailable: true },
+        { name: 'Coca-Cola', description: 'Dose 33cl', price: '2.50', category: 'Getränke', isAvailable: true },
+        { name: 'Birra Peroni', description: 'Italienisches Hellbier, 33cl', price: '3.50', category: 'Getränke', isAvailable: true },
+        { name: 'Sfogliatella', description: 'Typisch neapolitanisches Schneckengebäck', price: '3.00', category: 'Desserts', isAvailable: true },
+        { name: 'Babà', description: 'Neapolitanischer Rumsavarin', price: '3.50', category: 'Desserts', isAvailable: true },
+        { name: 'Quattro Formaggi', description: 'Mozzarella, Gorgonzola, Parmesan und Pecorino', price: '8.00', category: 'Pizza', isAvailable: true },
       ],
     },
     {
       restaurantIdx: 1,
       items: [
-        { name: 'Klassischer Döner', description: 'Kalbfleisch mit Salat, Zwiebeln, Tomaten und Joghurtsauce im Fladenbrot', price: '6.50', category: 'Döner', isAvailable: true },
-        { name: 'Döner Teller', description: 'Kalbfleisch über Pommes mit Salat und Sauce', price: '9.50', category: 'Teller', isAvailable: true },
-        { name: 'Lahmacun', description: 'Dünnes türkisches Fladenbrot mit Hackfleischbelag', price: '4.50', category: 'Spezialitäten', isAvailable: true },
-        { name: 'Falafel Wrap', description: 'Hausgemachte Falafel mit Hummus und Gemüse', price: '6.90', category: 'Vegetarisch', isAvailable: true },
-        { name: 'Pommes Rot-Weiß', description: 'Knusprige Pommes mit Ketchup und Mayo', price: '3.50', category: 'Beilagen', isAvailable: true },
-        { name: 'Türkischer Tee', description: 'Traditioneller schwarzer Tee', price: '2.00', category: 'Getränke', isAvailable: true },
-        { name: 'Ayran', description: 'Erfrischendes türkisches Joghurtgetränk', price: '2.50', category: 'Getränke', isAvailable: true },
-        { name: 'Baklava (3 Stück)', description: 'Süßes Blätterteiggebäck mit Walnüssen und Sirup', price: '4.50', category: 'Desserts', isAvailable: true },
-        { name: 'Sucuk Teller', description: 'Türkische Knoblauchwurst mit Pommes und Salat', price: '11.50', category: 'Teller', isAvailable: true },
-        { name: 'Kumpir', description: 'Ofenkartoffel mit Käse, Mais und Oliven', price: '7.50', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Margherita Classica', description: 'Die neapolitanische Tradition in einer Pizza', price: '5.00', category: 'Pizza', isAvailable: true },
+        { name: 'Bufalina', description: 'Tomaten, Büffelmozzarella DOP, Basilikum', price: '8.00', category: 'Pizza', isAvailable: true },
+        { name: 'Sorbillo Special', description: 'Tomaten, Büffelmozzarella, konfitierte Cherrytomaten und Rucola', price: '9.50', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Pizza Ripiena', description: 'Gefüllt mit Ricotta und Salami', price: '6.50', category: 'Pizza', isAvailable: true },
+        { name: 'Arancino', description: 'Frittierter Reisball mit Ragù und Erbsen', price: '3.00', category: 'Street Food', isAvailable: true },
+        { name: 'Crocchetta', description: 'Neapolitanische Kartoffelkrokette', price: '2.50', category: 'Street Food', isAvailable: true },
+        { name: 'Frittatina', description: 'Frittierter Ofenpasta mit Béchamel', price: '2.50', category: 'Street Food', isAvailable: true },
+        { name: 'Birra Artigianale', description: 'Lokales Craft-Bier, 50cl', price: '5.00', category: 'Getränke', isAvailable: true },
+        { name: 'Limonata', description: 'Hausgemachte frische Limonade', price: '3.00', category: 'Getränke', isAvailable: true },
+        { name: 'Tiramisu', description: 'Klassisches italienisches Dessert', price: '4.50', category: 'Desserts', isAvailable: true },
       ],
     },
     {
       restaurantIdx: 2,
       items: [
-        { name: 'Margherita', description: 'Tomatensauce, Mozzarella und frisches Basilikum', price: '8.90', category: 'Pizza', isAvailable: true },
-        { name: 'Diavola', description: 'Scharfe Salami, Chili und Mozzarella', price: '11.50', category: 'Pizza', isAvailable: true },
-        { name: 'Quattro Formaggi', description: 'Mozzarella, Gorgonzola, Parmesan und Pecorino', price: '12.90', category: 'Pizza', isAvailable: true },
-        { name: 'Spaghetti Carbonara', description: 'Mit Ei, Guanciale, Pecorino und Pfeffer', price: '13.50', category: 'Pasta', isAvailable: true },
-        { name: 'Penne Arrabbiata', description: 'Scharfe Tomatensauce mit Knoblauch und Chili', price: '10.90', category: 'Pasta', isAvailable: true },
-        { name: 'Lasagna al Forno', description: 'Hausgemachte Lasagne mit Bolognese und Béchamelsauce', price: '14.50', category: 'Pasta', isAvailable: true },
-        { name: 'Insalata Caprese', description: 'Frische Tomaten, Mozzarella und Basilikum mit Balsamico', price: '8.50', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Bruschetta', description: 'Knoblauch-Crostini mit Tomaten und Basilikum', price: '5.90', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Tiramisu', description: 'Klassisches italienisches Dessert mit Mascarpone und Espresso', price: '6.50', category: 'Desserts', isAvailable: true },
-        { name: 'Panna Cotta', description: 'Cremiges Vanilledessert mit Beerenspiegel', price: '6.00', category: 'Desserts', isAvailable: true },
+        { name: 'Angioletto', description: 'Frittierter Pizzateig mit Tomaten und Parmesan', price: '5.00', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Pizza Fritta Completa', description: 'Ricotta, Salami, Provola, Pfeffer', price: '7.00', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Margherita', description: 'Klassische neapolitanische Margherita', price: '5.00', category: 'Pizza', isAvailable: true },
+        { name: 'Diavola', description: 'Scharfe Salami und Mozzarella', price: '6.50', category: 'Pizza', isAvailable: true },
+        { name: 'Parmigiana', description: 'Auberginen, Tomaten, Parmesan und Basilikum', price: '8.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Spaghetti alle Vongole', description: 'Spaghetti mit echten Venusmuscheln', price: '12.00', category: 'Pasta', isAvailable: true },
+        { name: 'Zeppole', description: 'Neapolitanische frittierte Salzteigbällchen', price: '3.00', category: 'Street Food', isAvailable: true },
+        { name: 'Babà al Limoncello', description: 'Babà mit Limoncello-Creme', price: '4.00', category: 'Desserts', isAvailable: true },
+        { name: 'Aperol Spritz', description: 'Klassischer italienischer Cocktail', price: '6.00', category: 'Getränke', isAvailable: true },
+        { name: 'Mineralwasser', description: 'Still oder sprudelnd, 50cl', price: '1.50', category: 'Getränke', isAvailable: true },
       ],
     },
     {
       restaurantIdx: 3,
       items: [
-        { name: 'Tacos al Pastor (3 Stück)', description: 'Mariniertes Schweinefleisch mit Ananas, Zwiebeln und Koriander', price: '9.50', category: 'Tacos', isAvailable: true },
-        { name: 'Burrito Supreme', description: 'Riesen-Burrito mit Rindfleisch, Bohnen, Reis und Guacamole', price: '11.90', category: 'Burritos', isAvailable: true },
-        { name: 'Quesadilla Hühnchen', description: 'Gegrillte Tortilla mit Hähnchen und Käse, dazu Sour Cream', price: '8.90', category: 'Quesadillas', isAvailable: true },
-        { name: 'Nachos Grande', description: 'Überbackene Nachos mit Käse, Jalapeños, Salsa und Guacamole', price: '8.50', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Elote (Maiskolben)', description: 'Gegrillter Maiskolben mit Mayo, Käse und Chili', price: '4.50', category: 'Street Food', isAvailable: true },
-        { name: 'Guacamole & Chips', description: 'Hausgemachte Guacamole mit knusprigen Tortilla-Chips', price: '5.90', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Churros (5 Stück)', description: 'Süße frittierte Teigstäbchen mit Zimt und Schokoladensauce', price: '5.50', category: 'Desserts', isAvailable: true },
-        { name: 'Tres Leches', description: 'Sahne-Kuchen in drei Milchsaucen', price: '6.00', category: 'Desserts', isAvailable: true },
-        { name: 'Margarita', description: 'Klassischer mexikanischer Cocktail mit Tequila und Limette', price: '7.50', category: 'Getränke', isAvailable: false },
-        { name: 'Horchata', description: 'Süßes Reisgetränk mit Zimt', price: '3.50', category: 'Getränke', isAvailable: true },
+        { name: 'Pasta e Patate', description: 'Pasta mit Kartoffeln und schmelzendem Provola', price: '8.00', category: 'Pasta', isAvailable: true },
+        { name: 'Pasta e Fagioli', description: 'Pasta mit Borlottibohnen', price: '7.50', category: 'Pasta', isAvailable: true },
+        { name: 'Genovese', description: 'Pasta mit neapolitanisch geschmorten Zwiebeln', price: '9.00', category: 'Pasta', isAvailable: true },
+        { name: 'Polpette al Sugo', description: 'Fleischbällchen in Tomatensoße', price: '10.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Melanzane a Parmigiana', description: 'Überbackene Auberginen mit Tomaten und Parmesan', price: '8.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Salsiccia e Friarielli', description: 'Wurst mit neapolitanischem Wildbrokkoli', price: '9.50', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Peperoni Ripieni', description: 'Mit Fleisch und Eiern gefüllte Paprika', price: '8.50', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Frittura di Paranza', description: 'Gemischte Frittierung von kleinem Fisch', price: '14.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Polpo alla Luciana', description: 'In Tomaten und Oliven geschmorter Oktopus', price: '13.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Torta Caprese', description: 'Typischer Schokoladenkuchen aus Capri', price: '4.50', category: 'Desserts', isAvailable: true },
       ],
     },
     {
       restaurantIdx: 4,
       items: [
-        { name: 'Butter Chicken', description: 'Zartes Hähnchen in cremiger Tomaten-Butter-Sauce', price: '13.50', category: 'Currys', isAvailable: true },
-        { name: 'Palak Paneer', description: 'Spinatcurry mit hausgemachtem Frischkäse', price: '11.50', category: 'Currys', isAvailable: true },
-        { name: 'Lamb Rogan Josh', description: 'Lammcurry mit Joghurt, Knoblauch und Gewürzen', price: '15.90', category: 'Currys', isAvailable: true },
-        { name: 'Chicken Tikka Masala', description: 'Gegrillte Hähnchenstücke in aromatischer Tomatencreme', price: '13.90', category: 'Currys', isAvailable: true },
-        { name: 'Dal Makhani', description: 'Schwarze Linsen in Butter und Sahne', price: '10.50', category: 'Currys', isAvailable: true },
-        { name: 'Tandoori Chicken', description: 'Im Tandoor-Ofen gegrilltes Hähnchen mit Gewürzen', price: '12.50', category: 'Tandoori', isAvailable: true },
-        { name: 'Naan Brot', description: 'Indisches Fladenbrot aus dem Tandoor', price: '2.50', category: 'Beilagen', isAvailable: true },
-        { name: 'Basmati Reis', description: 'Duftender langkörniger Reis', price: '3.50', category: 'Beilagen', isAvailable: true },
-        { name: 'Samosa (3 Stück)', description: 'Knusprige Teigtaschen mit Kartoffel-Erbsen-Füllung', price: '5.50', category: 'Vorspeisen', isAvailable: true },
-        { name: 'Gulab Jamun (4 Stück)', description: 'Süße Milchbällchen in Rosenwasser-Sirup', price: '5.00', category: 'Desserts', isAvailable: true },
+        { name: 'Antipasto di Mare', description: 'Gemischte Vorspeise mit Meeresfrüchten', price: '16.00', category: 'Vorspeisen', isAvailable: true },
+        { name: 'Spaghetti alle Vongole Veraci', description: 'Mit Knoblauch, Öl, Petersilie und Chili', price: '14.00', category: 'Pasta', isAvailable: true },
+        { name: 'Linguine allo Scoglio', description: 'Pasta mit Muscheln, Venusmuscheln, Garnelen und Tintenfisch', price: '16.00', category: 'Pasta', isAvailable: true },
+        { name: 'Risotto ai Frutti di Mare', description: 'Risotto mit frischen Meeresfrüchten', price: '15.00', category: 'Pasta', isAvailable: true },
+        { name: 'Branzino al Sale', description: 'Wolfsbarsch in Salzkruste gebacken', price: '22.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Polpo Affogato', description: 'In Weißwein geschmorter Oktopus', price: '18.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Filetto di Pesce Spada', description: 'Gegrillt mit Zitrone und Olivenöl', price: '20.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Parmigiana di Melanzane', description: 'Klassische neapolitanische Auberginenauflaufs', price: '12.00', category: 'Hauptgerichte', isAvailable: true },
+        { name: 'Insalata Caprese', description: 'Tomaten, Büffelmozzarella und Basilikum', price: '10.00', category: 'Vorspeisen', isAvailable: true },
+        { name: 'Tiramisu', description: 'Klassisches Dessert mit Mascarpone und Kaffee', price: '6.00', category: 'Desserts', isAvailable: true },
+      ],
+    },
+    {
+      restaurantIdx: 5,
+      items: [
+        { name: 'Margherita Storica', description: 'Das Originalrezept von 1738', price: '6.00', category: 'Pizza', isAvailable: true },
+        { name: "Port'Alba Special", description: 'Tomaten, Mozzarella, Cherrytomaten und Rucola', price: '8.50', category: 'Pizza', isAvailable: true },
+        { name: 'Pizza con Burrata', description: 'Tomaten, Mozzarella und frische Burrata', price: '9.00', category: 'Pizza', isAvailable: true },
+        { name: 'Pizza Napoli', description: 'Tomaten, Mozzarella, Sardellen und Oregano', price: '7.50', category: 'Pizza', isAvailable: true },
+        { name: 'Pizza Capricciosa', description: 'Schinken, Pilze, Artischocken und Oliven', price: '8.50', category: 'Pizza', isAvailable: true },
+        { name: 'Pizza Quattro Stagioni', description: 'Schinken, Pilze, Artischocken und Oliven getrennt', price: '8.50', category: 'Pizza', isAvailable: true },
+        { name: 'Montanara', description: 'Frittierter Pizzateig mit Tomaten, Mozzarella und Basilikum', price: '6.50', category: 'Spezialitäten', isAvailable: true },
+        { name: 'Babà al Rum', description: 'Neapolitanischer Rumkuchen', price: '3.50', category: 'Desserts', isAvailable: true },
+        { name: 'Limoncello', description: 'Hausgemachter Zitronenlikör', price: '4.00', category: 'Getränke', isAvailable: true },
+        { name: 'Espresso Napoletano', description: 'Espresso nach neapolitanischer Art zubereitet', price: '1.50', category: 'Getränke', isAvailable: true },
       ],
     },
   ];
@@ -251,24 +293,35 @@ async function main() {
   let menuItemsCount = 0;
   for (const r of menuData) {
     const restaurant = restaurants[r.restaurantIdx];
-    const items = r.items.map(i => ({ ...i, restaurantId: restaurant.id }));
+    const items = r.items.map((i: any) => ({ ...i, restaurantId: restaurant.id }));
     await db.insert(schema.menuItems).values(items);
     menuItemsCount += items.length;
   }
-  console.log(`🍣 ${menuItemsCount} Menü-Einträge erstellt`);
+  console.log(`🍕 ${menuItemsCount} Menü-Einträge erstellt`);
 
   // ─── USER ADDRESSES ───────────────────────────────────────
   const allCustomers = [...customerUsers];
   const addresses = await db.insert(schema.userAddresses).values([
-    { userId: allCustomers[0].id, label: 'Zuhause', street: 'Hauptstraße 42', city: 'Dortmund', zipCode: '44135', isDefault: true },
-    { userId: allCustomers[0].id, label: 'Büro', street: 'Industrieweg 12', city: 'Dortmund', zipCode: '44137', isDefault: false },
-    { userId: allCustomers[1].id, label: 'Zuhause', street: 'Musterweg 8', city: 'Dortmund', zipCode: '44139', isDefault: true },
-    { userId: allCustomers[2].id, label: 'Zuhause', street: 'Kirchstraße 15', city: 'Dortmund', zipCode: '44145', isDefault: true },
-    { userId: allCustomers[3].id, label: 'Zuhause', street: 'Bergstraße 22a', city: 'Dortmund', zipCode: '44147', isDefault: true },
-    { userId: allCustomers[3].id, label: 'Eltern', street: 'Talweg 3', city: 'Dortmund', zipCode: '44135', isDefault: false },
-    { userId: allCustomers[4].id, label: 'Zuhause', street: 'Rosenweg 7', city: 'Dortmund', zipCode: '44137', isDefault: true },
+    { userId: allCustomers[0].id, label: 'Zuhause', street: 'Via Toledo 42', city: 'Napoli', zipCode: '80132', isDefault: true },
+    { userId: allCustomers[0].id, label: 'Büro', street: 'Via Chiaia 15', city: 'Napoli', zipCode: '80121', isDefault: false },
+    { userId: allCustomers[1].id, label: 'Zuhause', street: 'Corso Umberto I 88', city: 'Napoli', zipCode: '80138', isDefault: true },
+    { userId: allCustomers[2].id, label: 'Zuhause', street: 'Piazza Dante 5', city: 'Napoli', zipCode: '80135', isDefault: true },
+    { userId: allCustomers[3].id, label: 'Zuhause', street: 'Via dei Tribunali 120', city: 'Napoli', zipCode: '80138', isDefault: true },
+    { userId: allCustomers[3].id, label: 'Eltern', street: 'Via Materdei 10', city: 'Napoli', zipCode: '80136', isDefault: false },
+    { userId: allCustomers[4].id, label: 'Zuhause', street: "Via Port'Alba 22", city: 'Napoli', zipCode: '80134', isDefault: true },
   ]).returning();
   console.log(`📍 ${addresses.length} Adressen erstellt`);
+
+  // ─── DELIVERY AREAS ─────────────────────────────────────────
+  const naplesZips = ['80121','80122','80123','80124','80125','80126','80127','80128','80129','80131','80132','80133','80134','80135','80136','80137','80138','80139','80141','80142','80143','80144','80145','80146','80147'];
+  const areaData: { restaurantId: number; zipCode: string }[] = [];
+  for (const r of restaurants) {
+    for (const zip of naplesZips) {
+      areaData.push({ restaurantId: r.id, zipCode: zip });
+    }
+  }
+  await db.insert(schema.deliveryAreas).values(areaData);
+  console.log(`🚚 ${areaData.length} Liefergebiete erstellt`);
 
   // ─── ORDERS ────────────────────────────────────────────────
   const orderStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled', 'archived'] as const;
@@ -287,7 +340,7 @@ async function main() {
       totalAmount,
       status,
       paymentStatus,
-      deliveryAddress: `${customer.name}, Hauptstraße ${10 + i}, 4413${(i % 5) + 5} Dortmund`,
+      deliveryAddress: `${customer.name}, Via Toledo ${10 + i}, 801${(i % 9) + 21} Napoli`,
       shippingFee: (i % 3 === 0 ? '2.50' : '0.00'),
       userPhone: customer.phone,
       estimatedDelivery: new Date(Date.now() - (i * 86400000)),
@@ -298,29 +351,6 @@ async function main() {
   console.log(`📦 ${createdOrders.length} Bestellungen erstellt`);
 
   // ─── ORDER ITEMS ────────────────────────────────────────────
-  const orderItemsData: (typeof schema.orderItems.$inferInsert)[] = [];
-  for (let i = 0; i < createdOrders.length; i++) {
-    const order = createdOrders[i];
-    const restaurant = restaurants.find(r => r.id === order.restaurantId)!;
-    const restaurantMenu = menuData.find(m => restaurants[m.restaurantIdx].id === restaurant.id)?.items ?? [];
-    
-    if (restaurantMenu.length === 0) continue;
-
-    // 2-4 Items per order
-    const itemCount = 2 + (i % 3);
-    for (let j = 0; j < itemCount; j++) {
-      const menuItem = restaurantMenu[j % restaurantMenu.length];
-      orderItemsData.push({
-        orderId: order.id,
-        menuItemId: 0, // Will be resolved after menu items are inserted... wait, we need actual IDs
-        quantity: 1 + (j % 3),
-        unitPrice: menuItem.price,
-      });
-    }
-  }
-
-  // Problem: We need the actual menuItem IDs. Since we bulk-inserted them, we didn't get returning().
-  // Let's fetch them from DB.
   const allMenuItems = await db.select().from(schema.menuItems);
   const menuByRestaurant = new Map<number, typeof allMenuItems>();
   for (const item of allMenuItems) {
@@ -351,19 +381,18 @@ async function main() {
   // ─── REVIEWS ────────────────────────────────────────────────
   const reviewData: (typeof schema.reviews.$inferInsert)[] = [];
   const reviewComments = [
-    'Super lecker und schnell geliefert!',
-    'Gutes Essen, aber etwas teuer.',
-    'Würde ich auf jeden Fall wieder bestellen.',
-    'Qualität war leider nicht konstant.',
-    'Absolut empfehlenswert!',
-    'Portionen könnten größer sein.',
-    'Frische Zutaten, toller Geschmack.',
-    'Lieferung war pünktlich und freundlich.',
-    'Hervorragende Präsentation.',
-    'Nicht so gut wie erwartet, aber okay.',
+    'Die Pizza kam heiß und aromatisch an! Absolut empfehlenswert.',
+    'Pünktliche Lieferung und hochwertiges Essen. Komme sicher wieder.',
+    'Hervorragender Service, die beste Pizza von Neapel nach Hause.',
+    'Das Personal ist super freundlich und das Essen phänomenal.',
+    'Kann ich nur empfehlen für einen Abend mit Freunden.',
+    'Ehrliche Preise und große Portionen. Top Preis-Leistung.',
+    'Die echte neapolitanische Küche direkt nach Hause geliefert.',
+    'Bestelle seit Monaten und wurde noch nie enttäuscht.',
+    'Der Babà ist göttlich, muss man unbedingt probieren.',
+    'Blitzschnelle Lieferung und perfekt al dente Pasta. Glückwunsch!',
   ];
 
-  // Only review delivered orders
   const deliverableOrders = createdOrders.filter(o => o.status === 'delivered');
   for (let i = 0; i < Math.min(10, deliverableOrders.length); i++) {
     const order = deliverableOrders[i];
@@ -371,7 +400,7 @@ async function main() {
       orderId: order.id,
       userId: order.userId!,
       restaurantId: order.restaurantId!,
-      rating: 3 + (i % 3), // 3-5 stars
+      rating: 3 + (i % 3),
       comment: reviewComments[i % reviewComments.length],
     });
   }
@@ -382,10 +411,10 @@ async function main() {
 
   // ─── COUPONS ────────────────────────────────────────────────
   const coupons = await db.insert(schema.coupons).values([
-    { code: 'WILLKOMMEN20', discountPercent: 20, validUntil: new Date(Date.now() + 90 * 86400000), maxUsage: 100, active: true },
-    { code: 'SOMMER15', discountPercent: 15, validUntil: new Date(Date.now() + 60 * 86400000), maxUsage: 200, active: true },
-    { code: 'FREUNDE10', discountPercent: 10, validUntil: new Date(Date.now() + 180 * 86400000), maxUsage: 500, active: true },
-    { code: 'FLASH25', discountPercent: 25, validUntil: new Date(Date.now() + 7 * 86400000), maxUsage: 50, active: true },
+    { code: 'BENVENUTO20', discountPercent: 20, validUntil: new Date(Date.now() + 90 * 86400000), maxUsage: 100, active: true },
+    { code: 'NAPOLI15', discountPercent: 15, validUntil: new Date(Date.now() + 60 * 86400000), maxUsage: 200, active: true },
+    { code: 'AMICI10', discountPercent: 10, validUntil: new Date(Date.now() + 180 * 86400000), maxUsage: 500, active: true },
+    { code: 'FLASH25NA', discountPercent: 25, validUntil: new Date(Date.now() + 7 * 86400000), maxUsage: 50, active: true },
   ]).returning();
   console.log(`🎟️  ${coupons.length} Coupons erstellt`);
 
@@ -393,7 +422,6 @@ async function main() {
   const favoritesData: (typeof schema.favorites.$inferInsert)[] = [];
   for (let i = 0; i < allCustomers.length; i++) {
     const customer = allCustomers[i];
-    // Each customer favorites 2-3 restaurants
     const favCount = 2 + (i % 2);
     for (let j = 0; j < favCount; j++) {
       favoritesData.push({
@@ -407,15 +435,15 @@ async function main() {
 
   // ─── NOTIFICATIONS ─────────────────────────────────────────
   await db.insert(schema.notifications).values([
-    { type: 'restaurant_registered', title: 'Neues Restaurant registriert', message: 'Sushi Master hat sich registriert und wartet auf Freigabe.', read: false, data: { restaurantId: restaurants[0].id } },
-    { type: 'restaurant_registered', title: 'Neues Restaurant registriert', message: 'Oasis Döner hat sich registriert und wartet auf Freigabe.', read: true, data: { restaurantId: restaurants[1].id } },
+    { type: 'restaurant_registered', title: 'Neues Restaurant registriert', message: "L'Antica Pizzeria da Michele hat sich registriert und wartet auf Freigabe.", read: false, data: { restaurantId: restaurants[0].id } },
+    { type: 'restaurant_registered', title: 'Neues Restaurant registriert', message: 'Sorbillo hat sich registriert und wartet auf Freigabe.', read: true, data: { restaurantId: restaurants[1].id } },
     { type: 'order_placed', title: 'Neue Bestellung eingegangen', message: 'Eine neue Bestellung über 24,50 € ist eingegangen.', read: false, data: { orderId: createdOrders[0].id } },
     { type: 'order_placed', title: 'Neue Bestellung eingegangen', message: 'Eine neue Bestellung über 37,75 € ist eingegangen.', read: false, data: { orderId: createdOrders[1].id } },
     { type: 'review_received', title: 'Neue Bewertung erhalten', message: 'Ein Kunde hat Ihr Restaurant mit 5 Sternen bewertet.', read: false, data: { restaurantId: restaurants[0].id } },
   ]);
   console.log(`🔔 5 Benachrichtigungen erstellt`);
 
-  console.log('\n✅ Seed abgeschlossen!');
+  console.log('\n✅ Neapel Seed abgeschlossen!');
   await client.end();
 }
 
