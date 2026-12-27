@@ -1,0 +1,96 @@
+{
+  "navbar": {
+    "restaurants": "Restaurants",
+    "cart": "Warenkorb",
+    "login": "Anmelden",
+    "register": "Registrieren"
+  },
+  "hero": {
+    "badge_restaurants": "Über 50 Restaurants in deiner Nähe",
+    "badge_rating": "Durchschnittlich 4.8 ★",
+    "title_line1": "Dein Essen.",
+    "title_line2": "Schnell geliefert.",
+    "subtitle": "Entdecke die besten Restaurants in deiner Nähe. Frisch zubereitet, in unter 30 Minuten bei dir – ohne versteckte Kosten.",
+    "search_placeholder": "Deine Postleitzahl...",
+    "search_example": "Beispiel: 44135 Dortmund",
+    "search_button": "Essen finden →",
+    "trust_fast": "Schnelle Lieferung",
+    "trust_costs": "Keine versteckten Kosten",
+    "trust_rated": "Top bewertet",
+    "trust_secure": "Sichere Zahlung"
+  },
+  "categories": {
+    "heading": "Beliebte Kategorien",
+    "pizza": "Pizza",
+    "sushi": "Sushi",
+    "burger": "Burger",
+    "mexican": "Mexikanisch",
+    "salad": "Salat",
+    "asian": "Asiatisch",
+    "chinese": "China",
+    "dessert": "Dessert"
+  },
+  "stats": {
+    "restaurants": "Restaurants",
+    "orders": "Bestellungen",
+    "rating": "Durchschnitt",
+    "delivery_time": "Min. Lieferzeit",
+    "min": "Min"
+  },
+  "popular_restaurants": {
+    "heading": "Beliebte Restaurants",
+    "subheading": "Die Besten in deiner Stadt",
+    "view_all": "Alle ansehen →",
+    "bestseller": "Bestseller",
+    "time_icon": "Min"
+  },
+  "how_it_works": {
+    "heading": "So einfach geht's",
+    "subheading": "Vom Hunger bis zum Genuss in 3 Schritten",
+    "step1_title": "Restaurant wählen",
+    "step1_desc": "Durchstöbere über 50 Restaurants und finde deinen Favoriten.",
+    "step2_title": "Gerichte bestellen",
+    "step2_desc": "Füge deine Lieblingsgerichte dem Warenkorb hinzu und zahle sicher.",
+    "step3_title": "Genießen",
+    "step3_desc": "Dein Essen wird frisch zubereitet und schnell zu dir geliefert."
+  },
+  "live_activity": {
+    "live_badge": "Jetzt live",
+    "heading": "Gerade eben bestellt",
+    "orders_today": "Bestellungen heute",
+    "minutes_ago": "vor {time} Min."
+  },
+  "testimonials": {
+    "heading": "Das sagen unsere Kunden",
+    "subheading": "Über 10.000 zufriedene Bestellungen",
+    "verified": "Verifizierter Kunde"
+  },
+  "promo": {
+    "badge": "Nur für kurze Zeit",
+    "heading1": "20% auf deine",
+    "heading2": "erste Bestellung",
+    "description": "Nutze den Code {code} beim Checkout und spare auf dein erstes Essen.",
+    "order_now": "Jetzt bestellen →",
+    "create_account": "Konto erstellen",
+    "terms": "Gilt für Neukunden • Mindestbestellwert 15 €"
+  },
+  "final_cta": {
+    "heading1": "Worauf wartest du",
+    "heading2": "noch?",
+    "description": "Melde dich kostenlos an und entdecke die besten Restaurants in deiner Stadt.",
+    "discover": "Essen entdecken →",
+    "register_restaurant": "Restaurant anmelden"
+  },
+  "footer": {
+    "tagline": "Dein Essen. Schnell geliefert. Entdecke die besten Restaurants in deiner Nähe.",
+    "discover": "Entdecken",
+    "restaurants": "Restaurants",
+    "register_restaurant": "Restaurant anmelden",
+    "legal": "Rechtliches",
+    "impressum": "Impressum",
+    "privacy": "Datenschutz",
+    "tos": "AGB",
+    "contact": "Kontakt",
+    "copyright": "© {year} Food Delivery. Alle Rechte vorbehalten."
+  }
+}

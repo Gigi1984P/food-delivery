@@ -1,0 +1,96 @@
+{
+  "navbar": {
+    "restaurants": "Ristoranti",
+    "cart": "Carrello",
+    "login": "Accedi",
+    "register": "Registrati"
+  },
+  "hero": {
+    "badge_restaurants": "Oltre 50 ristoranti vicino a te",
+    "badge_rating": "Media 4.8 ★",
+    "title_line1": "Il tuo cibo.",
+    "title_line2": "Consegna veloce.",
+    "subtitle": "Scopri i migliori ristoranti vicino a te. Fresco e preparato, da te in meno di 30 minuti – senza costi nascosti.",
+    "search_placeholder": "Il tuo CAP...",
+    "search_example": "Esempio: 44135 Dortmund",
+    "search_button": "Trova cibo →",
+    "trust_fast": "Consegna veloce",
+    "trust_costs": "Nessun costo nascosto",
+    "trust_rated": "Top recensito",
+    "trust_secure": "Pagamento sicuro"
+  },
+  "categories": {
+    "heading": "Categorie popolari",
+    "pizza": "Pizza",
+    "sushi": "Sushi",
+    "burger": "Burger",
+    "mexican": "Messicano",
+    "salad": "Insalata",
+    "asian": "Asiatico",
+    "chinese": "Cinese",
+    "dessert": "Dolce"
+  },
+  "stats": {
+    "restaurants": "Ristoranti",
+    "orders": "Ordini",
+    "rating": "Media",
+    "delivery_time": "Tempo min. consegna",
+    "min": "Min"
+  },
+  "popular_restaurants": {
+    "heading": "Ristoranti popolari",
+    "subheading": "I migliori della tua città",
+    "view_all": "Vedi tutti →",
+    "bestseller": "Più venduto",
+    "time_icon": "Min"
+  },
+  "how_it_works": {
+    "heading": "Così semplice",
+    "subheading": "Dalla fame al gusto in 3 passaggi",
+    "step1_title": "Scegli il ristorante",
+    "step1_desc": "Sfoglia oltre 50 ristoranti e trova il tuo preferito.",
+    "step2_title": "Ordina i piatti",
+    "step2_desc": "Aggiungi i tuoi piatti preferiti al carrello e paga in sicurezza.",
+    "step3_title": "Goditelo",
+    "step3_desc": "Il tuo cibo viene preparato fresco e consegnato rapidamente a te."
+  },
+  "live_activity": {
+    "live_badge": "Adesso live",
+    "heading": "Appena ordinato",
+    "orders_today": "Ordini oggi",
+    "minutes_ago": "{time} min. fa"
+  },
+  "testimonials": {
+    "heading": "Cosa dicono i nostri clienti",
+    "subheading": "Oltre 10.000 ordini soddisfatti",
+    "verified": "Cliente verificato"
+  },
+  "promo": {
+    "badge": "Solo per poco tempo",
+    "heading1": "20% sul tuo",
+    "heading2": "primo ordine",
+    "description": "Usa il codice {code} al checkout e risparmia sul tuo primo cibo.",
+    "order_now": "Ordina ora →",
+    "create_account": "Crea account",
+    "terms": "Valido per nuovi clienti • Ordine minimo 15 €"
+  },
+  "final_cta": {
+    "heading1": "Cosa aspetti",
+    "heading2": "ancora?",
+    "description": "Registrati gratuitamente e scopri i migliori ristoranti della tua città.",
+    "discover": "Scopri il cibo →",
+    "register_restaurant": "Registra ristorante"
+  },
+  "footer": {
+    "tagline": "Il tuo cibo. Consegna veloce. Scopri i migliori ristoranti vicino a te.",
+    "discover": "Scopri",
+    "restaurants": "Ristoranti",
+    "register_restaurant": "Registra ristorante",
+    "legal": "Legale",
+    "impressum": "Impressum",
+    "privacy": "Privacy",
+    "tos": "Termini",
+    "contact": "Contatti",
+    "copyright": "© {year} Food Delivery. Tutti i diritti riservati."
+  }
+}

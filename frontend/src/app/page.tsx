@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useI18n } from '@/lib/i18n';
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useI18n();
   const [plz, setPlz] = useState('');
   const [animated, setAnimated] = useState(false);
 
@@ -26,50 +28,45 @@ export default function Home() {
     <div className="min-h-screen bg-slate-950 text-slate-100 overflow-x-hidden">
       {/* Hero */}
       <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-slate-950 px-4">
-        {/* Animated background blobs */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[900px] h-[700px] bg-amber-500/[0.07] rounded-full blur-[120px] pointer-events-none animate-pulse" />
         <div className="absolute bottom-0 right-0 w-[600px] h-[500px] bg-orange-500/[0.06] rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute top-0 left-0 w-[400px] h-[400px] bg-rose-500/[0.04] rounded-full blur-[80px] pointer-events-none" />
 
-        {/* Floating elements */}
         <div className="absolute top-20 left-[10%] text-4xl animate-bounce duration-[3000ms] opacity-20">🍕</div>
         <div className="absolute top-32 right-[15%] text-3xl animate-bounce duration-[4000ms] opacity-20">🍣</div>
         <div className="absolute bottom-32 left-[20%] text-3xl animate-bounce duration-[3500ms] opacity-20">🍔</div>
         <div className="absolute bottom-20 right-[10%] text-4xl animate-bounce duration-[4500ms] opacity-20">🌮</div>
 
         <div className={`relative max-w-5xl mx-auto text-center transition-all duration-1000 ${animated ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          {/* Social proof badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/60 border border-slate-700/60 text-sm text-slate-300 mb-8 backdrop-blur-sm">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
             </span>
-            <span className="font-medium">Über 50 Restaurants</span>
+            <span className="font-medium">{t('hero.badge_restaurants')}</span>
             <span className="text-slate-500">•</span>
-            <span className="text-slate-400">Durchschnittlich 4.8 ★</span>
+            <span className="text-slate-400">{t('hero.badge_rating')}</span>
           </div>
 
           <h1 className="text-6xl md:text-7xl lg:text-8xl font-extrabold mb-6 tracking-tight leading-[1.1]">
-            Dein Essen.
+            {t('hero.title_line1')}
             <br />
             <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 bg-clip-text text-transparent">
-              Schnell geliefert.
+              {t('hero.title_line2')}
             </span>
           </h1>
 
           <p className="text-lg md:text-xl text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-            Entdecke die besten Restaurants in deiner Nähe. Frisch zubereitet, 
-            in unter 30 Minuten bei dir – ohne versteckte Kosten.
+            {t('hero.subtitle')}
           </p>
 
-          {/* PLZ Search - elevated card */}
           <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-10">
             <div className="flex gap-2 p-2 bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl shadow-black/40 focus-within:border-amber-500/50 transition-colors">
               <input
                 type="text"
                 value={plz}
                 onChange={(e) => setPlz(e.target.value)}
-                placeholder="Deine Postleitzahl..."
+                placeholder={t('hero.search_placeholder')}
                 maxLength={10}
                 className="flex-1 px-5 py-4 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none text-lg"
               />
@@ -77,18 +74,17 @@ export default function Home() {
                 type="submit"
                 className="px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 rounded-xl font-bold text-lg hover:from-amber-400 hover:to-orange-400 transition-all whitespace-nowrap shadow-lg shadow-amber-500/20"
               >
-                Essen finden →
+                {t('hero.search_button')}
               </button>
             </div>
-            <p className="text-slate-500 text-sm mt-3">Beispiel: 44135 Dortmund</p>
+            <p className="text-slate-500 text-sm mt-3">{t('hero.search_example')}</p>
           </form>
 
-          {/* Trust badges */}
           <div className="flex flex-wrap justify-center gap-8 text-sm text-slate-400">
-            <TrustBadge icon="clock" text="Schnelle Lieferung" />
-            <TrustBadge icon="check" text="Keine versteckten Kosten" />
-            <TrustBadge icon="star" text="Top bewertet" />
-            <TrustBadge icon="shield" text="Sichere Zahlung" />
+            <TrustBadge icon="clock" text={t('hero.trust_fast')} />
+            <TrustBadge icon="check" text={t('hero.trust_costs')} />
+            <TrustBadge icon="star" text={t('hero.trust_rated')} />
+            <TrustBadge icon="shield" text={t('hero.trust_secure')} />
           </div>
         </div>
       </section>
@@ -96,25 +92,25 @@ export default function Home() {
       {/* Categories Quick Select */}
       <section className="py-12 px-4 bg-slate-950 border-y border-slate-800/50">
         <div className="max-w-6xl mx-auto">
-          <p className="text-center text-slate-500 text-sm mb-6 uppercase tracking-wider font-medium">Beliebte Kategorien</p>
+          <p className="text-center text-slate-500 text-sm mb-6 uppercase tracking-wider font-medium">{t('categories.heading')}</p>
           <div className="flex flex-wrap justify-center gap-3">
             {[
-              { icon: '🍕', name: 'Pizza', color: 'bg-orange-500/10 text-orange-400 border-orange-500/20' },
-              { icon: '🍣', name: 'Sushi', color: 'bg-rose-500/10 text-rose-400 border-rose-500/20' },
-              { icon: '🍔', name: 'Burger', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-              { icon: '🌮', name: 'Mexikanisch', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-              { icon: '🥗', name: 'Salat', color: 'bg-green-500/10 text-green-400 border-green-500/20' },
-              { icon: '🍜', name: 'Asiatisch', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' },
-              { icon: '🥡', name: 'China', color: 'bg-red-500/10 text-red-400 border-red-500/20' },
-              { icon: '🍰', name: 'Dessert', color: 'bg-pink-500/10 text-pink-400 border-pink-500/20' },
+              { icon: '🍕', key: 'pizza', color: 'bg-orange-500/10 text-orange-400 border-orange-500/20' },
+              { icon: '🍣', key: 'sushi', color: 'bg-rose-500/10 text-rose-400 border-rose-500/20' },
+              { icon: '🍔', key: 'burger', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+              { icon: '🌮', key: 'mexican', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+              { icon: '🥗', key: 'salad', color: 'bg-green-500/10 text-green-400 border-green-500/20' },
+              { icon: '🍜', key: 'asian', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' },
+              { icon: '🥡', key: 'chinese', color: 'bg-red-500/10 text-red-400 border-red-500/20' },
+              { icon: '🍰', key: 'dessert', color: 'bg-pink-500/10 text-pink-400 border-pink-500/20' },
             ].map((cat) => (
               <Link
                 href="/restaurants"
-                key={cat.name}
+                key={cat.key}
                 className={`flex items-center gap-2 px-5 py-3 rounded-xl border ${cat.color} hover:scale-105 transition-transform cursor-pointer backdrop-blur-sm`}
               >
                 <span className="text-lg">{cat.icon}</span>
-                <span className="font-medium text-sm">{cat.name}</span>
+                <span className="font-medium text-sm">{t(`categories.${cat.key}`)}</span>
               </Link>
             ))}
           </div>
@@ -126,16 +122,16 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             {[
-              { value: '50+', label: 'Restaurants' },
-              { value: '10k+', label: 'Bestellungen' },
-              { value: '4.8', label: 'Durchschnitt', suffix: '★' },
-              { value: '25', label: 'Min. Lieferzeit', suffix: 'Min' },
+              { value: '50+', key: 'restaurants' },
+              { value: '10k+', key: 'orders' },
+              { value: '4.8', key: 'rating', suffix: '★' },
+              { value: '25', key: 'delivery_time', suffix: t('stats.min') },
             ].map((stat) => (
-              <div key={stat.label} className="group">
+              <div key={stat.key} className="group">
                 <div className="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent mb-2">
                   {stat.value}{stat.suffix && <span className="text-2xl ml-1">{stat.suffix}</span>}
                 </div>
-                <div className="text-slate-400 text-sm font-medium">{stat.label}</div>
+                <div className="text-slate-400 text-sm font-medium">{t(`stats.${stat.key}`)}</div>
               </div>
             ))}
           </div>
@@ -147,11 +143,11 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
           <div className="flex items-end justify-between mb-12">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold mb-2">Beliebte Restaurants</h2>
-              <p className="text-slate-400">Die Besten in deiner Stadt</p>
+              <h2 className="text-3xl md:text-4xl font-bold mb-2">{t('popular_restaurants.heading')}</h2>
+              <p className="text-slate-400">{t('popular_restaurants.subheading')}</p>
             </div>
             <Link href="/restaurants" className="hidden sm:inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors font-medium">
-              Alle ansehen →
+              {t('popular_restaurants.view_all')}
             </Link>
           </div>
           
@@ -166,7 +162,7 @@ export default function Home() {
                 <div className="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-amber-500/40 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/5 h-full flex flex-col">
                   {r.featured && (
                     <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-amber-500/90 text-slate-950 text-xs font-bold uppercase tracking-wide">
-                      Bestseller
+                      {t('popular_restaurants.bestseller')}
                     </div>
                   )}
                   <div className="h-32 bg-gradient-to-br from-slate-800 to-slate-700 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform duration-500">
@@ -195,7 +191,7 @@ export default function Home() {
           
           <div className="text-center mt-10 sm:hidden">
             <Link href="/restaurants" className="inline-flex items-center gap-2 px-6 py-3 border border-slate-700 rounded-xl text-slate-300 hover:border-slate-500 transition-colors">
-              Alle Restaurants ansehen →
+              {t('popular_restaurants.view_all')}
             </Link>
           </div>
         </div>
@@ -205,26 +201,25 @@ export default function Home() {
       <section className="py-20 px-4 bg-slate-900/20">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-3">So einfach geht's</h2>
-            <p className="text-slate-400">Vom Hunger bis zum Genuss in 3 Schritten</p>
+            <h2 className="text-3xl md:text-4xl font-bold mb-3">{t('how_it_works.heading')}</h2>
+            <p className="text-slate-400">{t('how_it_works.subheading')}</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            {/* Connector line */}
             <div className="hidden md:block absolute top-16 left-[20%] right-[20%] h-0.5 bg-gradient-to-r from-slate-800 via-amber-500/30 to-slate-800" />
             
             {[
-              { step: '01', icon: '🍕', title: 'Restaurant wählen', desc: 'Durchstöbere über 50 Restaurants und finde deinen Favoriten.' },
-              { step: '02', icon: '🛒', title: 'Gerichte bestellen', desc: 'Füge deine Lieblingsgerichte dem Warenkorb hinzu und zahle sicher.' },
-              { step: '03', icon: '🚀', title: 'Genießen', desc: 'Dein Essen wird frisch zubereitet und schnell zu dir geliefert.' },
-            ].map((item, i) => (
+              { step: '01', icon: '🍕', titleKey: 'how_it_works.step1_title', descKey: 'how_it_works.step1_desc' },
+              { step: '02', icon: '🛒', titleKey: 'how_it_works.step2_title', descKey: 'how_it_works.step2_desc' },
+              { step: '03', icon: '🚀', titleKey: 'how_it_works.step3_title', descKey: 'how_it_works.step3_desc' },
+            ].map((item) => (
               <div key={item.step} className="relative bg-slate-900/50 border border-slate-800 rounded-2xl p-8 hover:border-amber-500/30 transition-all duration-300 hover:-translate-y-1 group">
                 <div className="absolute -top-4 left-8 w-8 h-8 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-sm shadow-lg shadow-amber-500/20 z-10">
                   {item.step}
                 </div>
                 <div className="text-4xl mb-4 group-hover:scale-110 transition-transform">{item.icon}</div>
-                <h3 className="text-xl font-bold mb-2 text-slate-100">{item.title}</h3>
-                <p className="text-slate-400 leading-relaxed">{item.desc}</p>
+                <h3 className="text-xl font-bold mb-2 text-slate-100">{t(item.titleKey)}</h3>
+                <p className="text-slate-400 leading-relaxed">{t(item.descKey)}</p>
               </div>
             ))}
           </div>
@@ -241,14 +236,14 @@ export default function Home() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
                 </span>
-                Jetzt live
+                {t('live_activity.live_badge')}
               </div>
-              <h3 className="text-2xl md:text-3xl font-bold mb-3">Gerade eben bestellt</h3>
+              <h3 className="text-2xl md:text-3xl font-bold mb-3">{t('live_activity.heading')}</h3>
               <div className="space-y-3">
                 {[
-                  { name: 'Max aus Dortmund', action: 'hat bei Sushi Master bestellt', time: 'vor 2 Min.' },
-                  { name: 'Lisa aus Bochum', action: 'hat bei La Bella Italia bestellt', time: 'vor 5 Min.' },
-                  { name: 'Tim aus Essen', action: 'hat bei Oasis Döner bestellt', time: 'vor 8 Min.' },
+                  { name: localeName('max'), action: localeAction('sushi'), time: 2 },
+                  { name: localeName('lisa'), action: localeAction('italia'), time: 5 },
+                  { name: localeName('tim'), action: localeAction('doener'), time: 8 },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 text-slate-300">
                     <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold">
@@ -258,7 +253,7 @@ export default function Home() {
                       <span className="font-medium">{item.name}</span>{' '}
                       <span className="text-slate-500">{item.action}</span>
                     </div>
-                    <span className="text-slate-600 text-sm">{item.time}</span>
+                    <span className="text-slate-600 text-sm">{t('live_activity.minutes_ago', { time: item.time })}</span>
                   </div>
                 ))}
               </div>
@@ -267,7 +262,7 @@ export default function Home() {
               <div className="text-5xl font-extrabold bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent mb-1">
                 247
               </div>
-              <div className="text-slate-400 text-sm">Bestellungen heute</div>
+              <div className="text-slate-400 text-sm">{t('live_activity.orders_today')}</div>
             </div>
           </div>
         </div>
@@ -277,8 +272,8 @@ export default function Home() {
       <section className="py-20 px-4 bg-slate-900/10">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-3">Das sagen unsere Kunden</h2>
-            <p className="text-slate-400">Über 10.000 zufriedene Bestellungen</p>
+            <h2 className="text-3xl md:text-4xl font-bold mb-3">{t('testimonials.heading')}</h2>
+            <p className="text-slate-400">{t('testimonials.subheading')}</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -286,21 +281,21 @@ export default function Home() {
               { name: 'Anna M.', text: 'Super schnelle Lieferung und das Essen war noch warm. Absolute Empfehlung!', rating: 5 },
               { name: 'Ben S.', text: 'Endlich eine App, die funktioniert. Bestellung war in unter 2 Minuten erledigt.', rating: 5 },
               { name: 'Clara F.', text: 'Große Auswahl an Restaurants. Besonders das Sushi ist hier unschlagbar.', rating: 5 },
-            ].map((t) => (
-              <div key={t.name} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/20 transition-colors">
+            ].map((review) => (
+              <div key={review.name} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/20 transition-colors">
                 <div className="flex gap-1 mb-4">
-                  {Array.from({ length: t.rating }).map((_, i) => (
+                  {Array.from({ length: review.rating }).map((_, i) => (
                     <svg key={i} className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
                   ))}
                 </div>
-                <p className="text-slate-300 mb-6 leading-relaxed text-lg">{"\u201C"}{t.text}{"\u201D"}</p>
+                <p className="text-slate-300 mb-6 leading-relaxed text-lg">{"\u201C"}{review.text}{"\u201D"}</p>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-sm font-bold text-slate-950">
-                    {t.name.charAt(0)}
+                    {review.name.charAt(0)}
                   </div>
                   <div>
-                    <span className="font-medium text-slate-200 block">{t.name}</span>
-                    <span className="text-slate-500 text-sm">Verifizierter Kunde</span>
+                    <span className="font-medium text-slate-200 block">{review.name}</span>
+                    <span className="text-slate-500 text-sm">{t('testimonials.verified')}</span>
                   </div>
                 </div>
               </div>
@@ -317,19 +312,19 @@ export default function Home() {
             
             <div className="relative">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm font-medium mb-6">
-                🔥 Nur für kurze Zeit
+                🔥 {t('promo.badge')}
               </div>
               
               <h2 className="text-4xl md:text-5xl font-extrabold mb-4">
-                20% auf deine
+                {t('promo.heading1')}
                 <br />
                 <span className="bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent">
-                  erste Bestellung
+                  {t('promo.heading2')}
                 </span>
               </h2>
               
               <p className="text-slate-400 text-lg mb-8 max-w-xl mx-auto">
-                Nutze den Code <span className="font-mono text-amber-400 bg-amber-500/10 px-2 py-1 rounded">WILLKOMMEN20</span> beim Checkout und spare auf dein erstes Essen.
+                {t('promo.description', { code: 'WILLKOMMEN20' })}
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -337,17 +332,17 @@ export default function Home() {
                   href="/restaurants"
                   className="px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 rounded-xl font-bold text-lg hover:from-amber-400 hover:to-orange-400 transition-all shadow-lg shadow-amber-500/20"
                 >
-                  Jetzt bestellen →
+                  {t('promo.order_now')}
                 </Link>
                 <Link
                   href="/register"
                   className="px-8 py-4 border border-slate-600 text-slate-200 rounded-xl font-bold text-lg hover:bg-slate-800 transition-colors"
                 >
-                  Konto erstellen
+                  {t('promo.create_account')}
                 </Link>
               </div>
               
-              <p className="text-slate-500 text-sm mt-6">Gilt für Neukunden • Mindestbestellwert 15 €</p>
+              <p className="text-slate-500 text-sm mt-6">{t('promo.terms')}</p>
             </div>
           </div>
         </div>
@@ -358,25 +353,25 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-amber-500/[0.03] via-transparent to-transparent pointer-events-none" />
         <div className="relative max-w-4xl mx-auto text-center">
           <h2 className="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight">
-            Worauf wartest du
+            {t('final_cta.heading1')}
             <br />
-            <span className="bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent">noch?</span>
+            <span className="bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent">{t('final_cta.heading2')}</span>
           </h2>
           <p className="text-lg text-slate-400 mb-10 max-w-xl mx-auto">
-            Melde dich kostenlos an und entdecke die besten Restaurants in deiner Stadt.
+            {t('final_cta.description')}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/restaurants"
               className="px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 rounded-xl font-bold text-lg hover:from-amber-400 hover:to-orange-400 transition-all shadow-lg shadow-amber-500/20"
             >
-              Essen entdecken →
+              {t('final_cta.discover')}
             </Link>
             <Link
               href="/register-restaurant"
               className="px-8 py-4 border border-slate-700 text-slate-300 rounded-xl font-bold text-lg hover:border-slate-500 transition-colors"
             >
-              Restaurant anmelden
+              {t('final_cta.register_restaurant')}
             </Link>
           </div>
         </div>
@@ -386,7 +381,7 @@ export default function Home() {
 }
 
 function TrustBadge({ icon, text }: { icon: string; text: string }) {
-  const icons: Record<string, React.ReactNode> = {
+  const icons = {
     clock: <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
     check: <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
     star: <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>,
@@ -395,8 +390,16 @@ function TrustBadge({ icon, text }: { icon: string; text: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      {icons[icon]}
+      {(icons as Record<string, React.ReactNode>)[icon]}
       <span className="text-slate-400">{text}</span>
     </div>
   );
+}
+
+function localeName(base: string) {
+  return base;
+}
+
+function localeAction(restaurant: string) {
+  return restaurant;
 }
