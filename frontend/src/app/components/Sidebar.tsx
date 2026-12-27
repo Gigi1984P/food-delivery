@@ -50,38 +50,38 @@ export default function Sidebar() {
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       <button
         onClick={() => setMobileOpen(!mobileOpen)}
-        className="fixed top-14 left-4 z-50 lg:hidden bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg p-2 shadow-lg"
+        className="fixed top-14 left-4 z-50 lg:hidden bg-slate-800 border border-slate-700 rounded-lg p-2 shadow-xl text-slate-200"
         aria-label="Menü"
       >
         ☰
       </button>
 
       <aside
-        className={`fixed top-0 left-0 h-screen bg-white dark:bg-gray-900 border-r dark:border-gray-700 z-50 transition-transform duration-300 w-64
+        className={`fixed top-0 left-0 h-screen bg-slate-900 border-r border-slate-800 z-50 transition-transform duration-300 w-64
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
-            <Link href="/" className="text-xl font-bold text-blue-600">Food Delivery</Link>
+          <div className="flex items-center justify-between p-4 border-b border-slate-800">
+            <Link href="/" className="text-xl font-bold text-amber-400">Food Delivery</Link>
             <button
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
+              className="lg:hidden p-1 rounded-lg hover:bg-slate-800 text-slate-400 transition-colors"
               aria-label="Schließen"
             >
               ✕
             </button>
           </div>
 
-          <div className="p-4 border-b dark:border-gray-700">
-            <p className="font-medium truncate">{user?.name || user?.email}</p>
-            <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
+          <div className="p-4 border-b border-slate-800">
+            <p className="font-medium truncate text-slate-100">{user?.name || user?.email}</p>
+            <p className="text-xs text-slate-500 capitalize">{user?.role}</p>
           </div>
 
           <nav className="flex-1 py-4 space-y-1 overflow-y-auto">
@@ -91,10 +91,10 @@ export default function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-colors ${
+                  className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-xl transition-colors ${
                     isActive
-                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/20'
-                      : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                   }`}
                 >
                   <span className="text-xl shrink-0">{item.icon}</span>
@@ -104,10 +104,10 @@ export default function Sidebar() {
             })}
           </nav>
 
-          <div className="p-4 border-t dark:border-gray-700">
+          <div className="p-4 border-t border-slate-800">
             <button
               onClick={logout}
-              className="flex items-center gap-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg px-4 py-3 w-full transition-colors"
+              className="flex items-center gap-3 text-slate-400 hover:bg-slate-800 hover:text-red-400 rounded-xl px-4 py-3 w-full transition-colors"
             >
               <span className="text-xl">🚪</span>
               <span>Abmelden</span>

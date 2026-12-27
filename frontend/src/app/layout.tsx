@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className="antialiased bg-gray-50 min-h-screen flex flex-col">
+      <body className="antialiased bg-slate-950 min-h-screen flex flex-col">
         <AuthProvider>
           <CartProvider>
             <Navbar />
