@@ -335,17 +335,31 @@ npm run db:push
 
 ## Demo-Daten
 
-### Demo-Restaurants (bereits in DB seeded)
+### Demo-Restaurants (Napoli)
 
-| Restaurant | Login E-Mail | Passwort |
+| Ristorante | Login E-Mail | Passwort |
 |-----------|-------------|----------|
-| Pizza Bella | `demo-pizzabella@fooddelivery.test` | `Demo123!` |
-| Asia Wok Haus | `demo-asiawok@fooddelivery.test` | `Demo123!` |
-| Burger Factory | `demo-burgerfactory@fooddelivery.test` | `Demo123!` |
+| L'Antica Pizzeria da Michele | `owner-michele-napoli@fooddelivery.test` | `Demo123!` |
+| Sorbillo | `owner-sorbillo-napoli@fooddelivery.test` | `Demo123!` |
+| Pizzeria Starita | `owner-starita-napoli@fooddelivery.test` | `Demo123!` |
+| Trattoria Nennella | `owner-nennella-napoli@fooddelivery.test` | `Demo123!` |
+| Osteria Il Bellini | `owner-bellini-napoli@fooddelivery.test` | `Demo123!` |
+| Antica Pizzeria Port'Alba | `owner-portalba-napoli@fooddelivery.test` | `Demo123!` |
+
+### Demo-Clienti
+
+| Cliente | Login E-Mail | Passwort |
+|---------|-------------|----------|
+| Marco Rossi | `demo-marco-napoli@fooddelivery.test` | `Demo123!` |
+| Giulia Bianchi | `demo-giulia-napoli@fooddelivery.test` | `Demo123!` |
 
 ### Admin-Zugang
 
-Admin-Nutzer müssen in der Datenbank manuell mit `role = 'admin'` erstellt werden.
+| Admin | Login E-Mail | Passwort |
+|-------|-------------|----------|
+| Admin Napoli | `admin-napoli@fooddelivery.test` | `Demo123!` |
+
+> **Hinweis:** Alle Demo-Daten liegen in Napoli mit echten CAP (80121–80147).
 
 ---
 
