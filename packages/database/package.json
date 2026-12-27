@@ -10,7 +10,8 @@
     "db:studio": "drizzle-kit studio",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx src/seed.ts",
-    "db:seed-it": "tsx src/seed-it.ts"
+    "db:seed-it": "tsx src/seed-it.ts",
+    "db:seed-areas": "tsx src/seed-delivery-areas.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
