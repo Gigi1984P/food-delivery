@@ -1,12 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import de from '@/locales/de.json';
 import it from '@/locales/it.json';
 
-export type Locale = 'de' | 'it';
+export type Locale = 'it';
 
-const dictionaries = { de, it };
+const dictionaries = { it };
 
 interface I18nContextType {
   locale: Locale;
@@ -21,7 +20,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('locale') as Locale | null;
-    if (saved && (saved === 'de' || saved === 'it')) {
+    if (saved === 'it') {
       setLocaleState(saved);
     }
   }, []);
