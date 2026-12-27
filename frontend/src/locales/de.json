@@ -12,7 +12,7 @@
     "title_line2": "Schnell geliefert.",
     "subtitle": "Entdecke die besten Restaurants in deiner Nähe. Frisch zubereitet, in unter 30 Minuten bei dir – ohne versteckte Kosten.",
     "search_placeholder": "Deine Postleitzahl...",
-    "search_example": "Beispiel: 44135 Dortmund",
+    "search_example": "Es. 80121 Napoli",
     "search_button": "Essen finden →",
     "trust_fast": "Schnelle Lieferung",
     "trust_costs": "Keine versteckten Kosten",
@@ -97,19 +97,31 @@
     "sushi": "Japanisch",
     "doener": "Orientalisch",
     "italia": "Italienisch",
-    "taco": "Mexikanisch"
+    "taco": "Mexikanisch",
+    "pizza": "Neapolitanische Pizza",
+    "trattoria": "Trattoria",
+    "osteria": "Osteria"
   },
   "live": {
     "max": "Max aus Dortmund",
     "lisa": "Lisa aus Bochum",
     "tim": "Tim aus Essen",
+    "marco": "Marco aus Neapel",
+    "luigi": "Luigi aus Neapel",
+    "giulia": "Giulia aus Neapel",
     "action_sushi": "hat bei Sushi Master bestellt",
     "action_italia": "hat bei La Bella Italia bestellt",
-    "action_doener": "hat bei Oasis Döner bestellt"
+    "action_doener": "hat bei Oasis Döner bestellt",
+    "action_pizza": "hat bei L'Antica Pizzeria bestellt",
+    "action_osteria": "hat bei Osteria Il Bellini bestellt",
+    "action_trattoria": "hat bei Trattoria Nennella bestellt"
   },
   "reviews": {
     "anna": "Super schnelle Lieferung und das Essen war noch warm. Absolute Empfehlung!",
     "ben": "Endlich eine App, die funktioniert. Bestellung war in unter 2 Minuten erledigt.",
-    "clara": "Große Auswahl an Restaurants. Besonders das Sushi ist hier unschlagbar."
+    "clara": "Große Auswahl an Restaurants. Besonders das Sushi ist hier unschlagbar.",
+    "marco": "Die echte neapolitanische Pizza nach Hause! Luftiger Teig und frische Zutaten.",
+    "giulia": "Service makellos und Lieferung pünktlich. Kann ich nur empfehlen!",
+    "luca": "Beste Food-Delivery-App in Neapel. Große Auswahl und faire Preise."
   }
 }

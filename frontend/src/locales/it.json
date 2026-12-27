@@ -12,7 +12,7 @@
     "title_line2": "Consegna veloce.",
     "subtitle": "Scopri i migliori ristoranti vicino a te. Fresco e preparato, da te in meno di 30 minuti – senza costi nascosti.",
     "search_placeholder": "Il tuo CAP...",
-    "search_example": "Esempio: 44135 Dortmund",
+    "search_example": "Es. 80121 Napoli",
     "search_button": "Trova cibo →",
     "trust_fast": "Consegna veloce",
     "trust_costs": "Nessun costo nascosto",
@@ -97,19 +97,31 @@
     "sushi": "Giapponese",
     "doener": "Orientale",
     "italia": "Italiano",
-    "taco": "Messicano"
+    "taco": "Messicano",
+    "pizza": "Pizza Napoletana",
+    "trattoria": "Trattoria",
+    "osteria": "Osteria"
   },
   "live": {
-    "max": "Max di Dortmund",
-    "lisa": "Lisa di Bochum",
-    "tim": "Tim di Essen",
+    "max": "Max da Dortmund",
+    "lisa": "Lisa da Bochum",
+    "tim": "Tim da Essen",
+    "marco": "Marco da Napoli",
+    "luigi": "Luigi da Napoli",
+    "giulia": "Giulia da Napoli",
     "action_sushi": "ha ordinato da Sushi Master",
     "action_italia": "ha ordinato da La Bella Italia",
-    "action_doener": "ha ordinato da Oasis Döner"
+    "action_doener": "ha ordinato da Oasis Döner",
+    "action_pizza": "ha ordinato da L'Antica Pizzeria",
+    "action_osteria": "ha ordinato da Osteria Il Bellini",
+    "action_trattoria": "ha ordinato da Trattoria Nennella"
   },
   "reviews": {
     "anna": "Consegna super veloce e il cibo era ancora caldo. Assolutamente consigliato!",
     "ben": "Finalmente un'app che funziona. Ordine completato in meno di 2 minuti.",
-    "clara": "Grande scelta di ristoranti. In particolare il sushi qui è imbattibile."
+    "clara": "Grande scelta di ristoranti. In particolare il sushi è imbattibile.",
+    "marco": "La vera pizza napoletana a casa! Impasto soffice e ingredienti freschi.",
+    "giulia": "Servizio impeccabile e consegna puntualissima. Consiglio vivamente!",
+    "luca": "Migliore app di food delivery a Napoli. Grande varietà e prezzi onesti."
   }
 }

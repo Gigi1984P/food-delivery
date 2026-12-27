@@ -153,10 +153,10 @@ export default function Home() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { name: 'Sushi Master', catKey: 'teaser_cats.sushi', rating: 4.8, time: '25-45 Min.', price: '€€', featured: true },
-              { name: 'Oasis Döner', catKey: 'teaser_cats.doener', rating: 4.6, time: '15-30 Min.', price: '€' },
-              { name: 'La Bella Italia', catKey: 'teaser_cats.italia', rating: 4.9, time: '30-50 Min.', price: '€€€' },
-              { name: 'Taco Loco', catKey: 'teaser_cats.taco', rating: 4.5, time: '20-40 Min.', price: '€€' },
+              { name: "L'Antica Pizzeria", catKey: 'teaser_cats.pizza', rating: 4.9, time: '20-35 Min.', price: '€€', featured: true },
+              { name: 'Trattoria Nennella', catKey: 'teaser_cats.trattoria', rating: 4.7, time: '25-40 Min.', price: '€€' },
+              { name: 'Pizzeria Starita', catKey: 'teaser_cats.pizza', rating: 4.8, time: '20-35 Min.', price: '€€' },
+              { name: 'Osteria Il Bellini', catKey: 'teaser_cats.osteria', rating: 4.6, time: '30-50 Min.', price: '€€€' },
             ].map((r) => (
               <Link href="/restaurants" key={r.name} className="block group">
                 <div className="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-amber-500/40 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/5 h-full flex flex-col">
@@ -241,9 +241,9 @@ export default function Home() {
               <h3 className="text-2xl md:text-3xl font-bold mb-3">{t('live_activity.heading')}</h3>
               <div className="space-y-3">
                 {[
-                  { nameKey: 'live.max', actionKey: 'live.action_sushi', time: 2 },
-                  { nameKey: 'live.lisa', actionKey: 'live.action_italia', time: 5 },
-                  { nameKey: 'live.tim', actionKey: 'live.action_doener', time: 8 },
+                  { nameKey: 'live.marco', actionKey: 'live.action_pizza', time: 2 },
+                  { nameKey: 'live.luigi', actionKey: 'live.action_osteria', time: 5 },
+                  { nameKey: 'live.giulia', actionKey: 'live.action_trattoria', time: 8 },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 text-slate-300">
                     <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold">
@@ -278,9 +278,9 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { name: 'Anna M.', textKey: 'reviews.anna', rating: 5 },
-              { name: 'Ben S.', textKey: 'reviews.ben', rating: 5 },
-              { name: 'Clara F.', textKey: 'reviews.clara', rating: 5 },
+              { name: 'Marco R.', textKey: 'reviews.marco', rating: 5 },
+              { name: 'Giulia B.', textKey: 'reviews.giulia', rating: 5 },
+              { name: 'Luca D.', textKey: 'reviews.luca', rating: 5 },
             ].map((review) => (
               <div key={review.name} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/20 transition-colors">
                 <div className="flex gap-1 mb-4">

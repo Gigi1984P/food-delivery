@@ -17,7 +17,7 @@ interface I18nContextType {
 const I18nContext = createContext<I18nContextType | null>(null);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>('de');
+  const [locale, setLocaleState] = useState<Locale>('it');
 
   useEffect(() => {
     const saved = localStorage.getItem('locale') as Locale | null;
