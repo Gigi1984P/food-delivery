@@ -55,6 +55,9 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState('');
   const [savingPhone, setSavingPhone] = useState(false);
   const [settingsForm, setSettingsForm] = useState({ name: '', description: '', address: '', phone: '', deliveryTimeMin: 30, deliveryTimeMax: 60 });
+  const [deliveryAreas, setDeliveryAreas] = useState<{ id: number; zipCode: string }[]>([]);
+  const [newZipCode, setNewZipCode] = useState('');
+  const [savingArea, setSavingArea] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn) { router.push('/login'); return; }
@@ -95,6 +98,10 @@ export default function ProfilePage() {
           oh.forEach((h: any) => { map[h.day] = { open: h.open, close: h.close }; });
           setOpeningHours(map);
         }
+        // Liefergebiete laden
+        fetch(`/api/restaurants/${r.id}/delivery-areas`, { headers: { Authorization: 'Bearer ' + token } })
+          .then(res => res.json())
+          .then(d => { if (d.success) setDeliveryAreas(d.data); });
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -176,6 +183,41 @@ export default function ProfilePage() {
         body: JSON.stringify({ openingHours: hours }),
       });
       if (res.ok) alert('Öffnungszeiten gespeichert!');
+    } catch (e) { console.error(e); }
+  }
+
+  async function addDeliveryArea(e: React.FormEvent) {
+    e.preventDefault();
+    if (!restaurant || !newZipCode.trim()) return;
+    const token = localStorage.getItem('token');
+    setSavingArea(true);
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/delivery-areas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ zipCode: newZipCode.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDeliveryAreas(prev => [...prev, data.data]);
+        setNewZipCode('');
+      } else {
+        alert(data.error || 'Fehler beim Hinzufügen');
+      }
+    } catch (e) { console.error(e); }
+    finally { setSavingArea(false); }
+  }
+
+  async function removeDeliveryArea(areaId: number) {
+    if (!restaurant) return;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch(`/api/restaurants/${restaurant.id}/delivery-areas/${areaId}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      const data = await res.json();
+      if (data.success) setDeliveryAreas(prev => prev.filter(a => a.id !== areaId));
     } catch (e) { console.error(e); }
   }
 
@@ -269,6 +311,47 @@ export default function ProfilePage() {
             <button onClick={saveOpeningHours} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">
               Öffnungszeiten speichern
             </button>
+          </div>
+          <div className="bg-white border rounded-lg p-6 mb-6">
+            <h2 className="text-lg font-semibold mb-4">🚚 Liefergebiete</h2>
+            <p className="text-sm text-gray-500 mb-3">
+              Definiere die PLZ, in die dein Restaurant liefert. Du kannst auch Wildcards verwenden (z.B. "586*" für alle PLZ, die mit 586 beginnen).
+            </p>
+            <form onSubmit={addDeliveryArea} className="flex gap-2 mb-4">
+              <input
+                value={newZipCode}
+                onChange={e => setNewZipCode(e.target.value)}
+                placeholder="z.B. 58642 oder 586*"
+                maxLength={10}
+                className="flex-1 border rounded-lg px-3 py-2"
+              />
+              <button
+                type="submit"
+                disabled={savingArea || !newZipCode.trim()}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm disabled:bg-gray-400"
+              >
+                {savingArea ? '...' : 'Hinzufügen'}
+              </button>
+            </form>
+
+            {deliveryAreas.length === 0 ? (
+              <p className="text-gray-500 text-sm">Noch keine Liefergebiete definiert. Ohne Liefergebiete können Kunden aus jeder PLZ bestellen.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {deliveryAreas.map((area) => (
+                  <div key={area.id} className="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1">
+                    <span className="text-sm font-medium text-blue-800">{area.zipCode}</span>
+                    <button
+                      onClick={() => removeDeliveryArea(area.id)}
+                      className="text-blue-400 hover:text-red-600 text-xs"
+                      title="Entfernen"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

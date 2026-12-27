@@ -16,6 +16,7 @@ interface RestaurantDetail {
   openingHours: OpeningHour[] | null; menuItems: MenuItem[]; reviews?: Review[];
   imageUrl: string | null; bannerUrl: string | null;
   minOrderAmount: string | null; shippingFee: string | null;
+  deliveryAreas?: { id: number; zipCode: string }[];
 }
 
 const DAYS: Record<string, string> = {
@@ -104,7 +105,11 @@ export default function RestaurantDetailPage() {
           </div>
           {restaurant.description && <p className="text-gray-600 mb-2">{restaurant.description}</p>}
           {restaurant.address && <p className="text-gray-500 text-sm">📍 {restaurant.address}</p>}
-          {restaurant.deliveryRadiusKm && <p className="text-gray-500 text-sm">🛵 Liefert im Umkreis von {restaurant.deliveryRadiusKm} km</p>}
+          {restaurant.deliveryAreas && restaurant.deliveryAreas.length > 0 ? (
+            <p className="text-gray-500 text-sm">🛵 Liefert an: {restaurant.deliveryAreas.map(a => a.zipCode).join(', ')}</p>
+          ) : (
+            restaurant.deliveryRadiusKm && <p className="text-gray-500 text-sm">🛵 Liefert im Umkreis von {restaurant.deliveryRadiusKm} km</p>
+          )}
           {restaurant.deliveryTimeMin && restaurant.deliveryTimeMax && (
             <p className="text-gray-500 text-sm">⏱️ Lieferzeit: {restaurant.deliveryTimeMin}-{restaurant.deliveryTimeMax} Min.</p>
           )}

@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants, reviews } from '@food-delivery/database';
+import { db, restaurants, reviews, deliveryAreas } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
-import { eq, sql, ilike } from 'drizzle-orm';
+import { eq, sql, ilike, inArray } from 'drizzle-orm';
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +12,19 @@ export async function GET(request: NextRequest) {
 
     let all;
     if (postalCode) {
-      all = await db.select().from(restaurants).where(ilike(restaurants.address, `%${postalCode}%`));
+      const cleanPostal = postalCode.trim();
+      // Restaurants finden, die diese PLZ explizit in deliveryAreas haben
+      const areaMatches = await db.select({ restaurantId: deliveryAreas.restaurantId })
+        .from(deliveryAreas)
+        .where(ilike(deliveryAreas.zipCode, `%${cleanPostal}%`));
+      const matchedIds = [...new Set(areaMatches.map(m => m.restaurantId))];
+
+      if (matchedIds.length > 0) {
+        all = await db.select().from(restaurants).where(inArray(restaurants.id, matchedIds));
+      } else {
+        // Fallback: String-Match auf Adresse (alte Daten)
+        all = await db.select().from(restaurants).where(ilike(restaurants.address, `%${cleanPostal}%`));
+      }
     } else {
       all = await db.select().from(restaurants);
     }

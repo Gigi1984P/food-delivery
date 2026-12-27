@@ -140,3 +140,10 @@ export const notifications = pgTable('notifications', {
   data: jsonb('data').default({}),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const deliveryAreas = pgTable('delivery_areas', {
+  id: serial('id').primaryKey(),
+  restaurantId: integer('restaurant_id').references(() => restaurants.id).notNull(),
+  zipCode: varchar('zip_code', { length: 20 }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

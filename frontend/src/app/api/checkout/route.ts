@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { db, restaurants, menuItems, users } from '@food-delivery/database';
+import { db, restaurants, menuItems, users, deliveryAreas } from '@food-delivery/database';
 import { verifyToken } from '@/lib/auth';
 import { eq } from 'drizzle-orm';
 import { getStripe } from '@food-delivery/stripe';
@@ -36,6 +36,21 @@ export async function POST(request: NextRequest) {
 
     const userRows = await db.select().from(users).where(eq(users.id, Number(payload.userId)));
     const user = userRows[0];
+
+    // Liefergebiet prüfen (PLZ aus Adresse extrahieren)
+    const zipMatch = (deliveryAddress || '').match(/\b(\d{5})\b/);
+    const deliveryZip = zipMatch ? zipMatch[1] : null;
+    const areaRows = await db.select().from(deliveryAreas).where(eq(deliveryAreas.restaurantId, Number(restaurantId)));
+    if (areaRows.length > 0 && deliveryZip) {
+      const isInArea = areaRows.some(a => {
+        const z = a.zipCode.trim();
+        if (z.endsWith('*')) return deliveryZip.startsWith(z.slice(0, -1));
+        return z === deliveryZip;
+      });
+      if (!isInArea) {
+        return NextResponse.json({ success: false, error: `Dieses Restaurant liefert nicht an PLZ ${deliveryZip}. Bitte wähle eine andere Adresse.` }, { status: 400 });
+      }
+    }
 
     // Lieferzeit schätzen
     const now = new Date();
