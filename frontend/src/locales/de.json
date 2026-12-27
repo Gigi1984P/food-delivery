@@ -92,5 +92,24 @@
     "tos": "AGB",
     "contact": "Kontakt",
     "copyright": "© {year} Food Delivery. Alle Rechte vorbehalten."
+  },
+  "teaser_cats": {
+    "sushi": "Japanisch",
+    "doener": "Orientalisch",
+    "italia": "Italienisch",
+    "taco": "Mexikanisch"
+  },
+  "live": {
+    "max": "Max aus Dortmund",
+    "lisa": "Lisa aus Bochum",
+    "tim": "Tim aus Essen",
+    "action_sushi": "hat bei Sushi Master bestellt",
+    "action_italia": "hat bei La Bella Italia bestellt",
+    "action_doener": "hat bei Oasis Döner bestellt"
+  },
+  "reviews": {
+    "anna": "Super schnelle Lieferung und das Essen war noch warm. Absolute Empfehlung!",
+    "ben": "Endlich eine App, die funktioniert. Bestellung war in unter 2 Minuten erledigt.",
+    "clara": "Große Auswahl an Restaurants. Besonders das Sushi ist hier unschlagbar."
   }
 }

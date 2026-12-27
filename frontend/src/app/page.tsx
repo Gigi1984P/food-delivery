@@ -153,10 +153,10 @@ export default function Home() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { name: 'Sushi Master', cat: 'Japanisch', rating: 4.8, time: '25-45 Min.', price: '€€', featured: true },
-              { name: 'Oasis Döner', cat: 'Orientalisch', rating: 4.6, time: '15-30 Min.', price: '€' },
-              { name: 'La Bella Italia', cat: 'Italienisch', rating: 4.9, time: '30-50 Min.', price: '€€€' },
-              { name: 'Taco Loco', cat: 'Mexikanisch', rating: 4.5, time: '20-40 Min.', price: '€€' },
+              { name: 'Sushi Master', catKey: 'teaser_cats.sushi', rating: 4.8, time: '25-45 Min.', price: '€€', featured: true },
+              { name: 'Oasis Döner', catKey: 'teaser_cats.doener', rating: 4.6, time: '15-30 Min.', price: '€' },
+              { name: 'La Bella Italia', catKey: 'teaser_cats.italia', rating: 4.9, time: '30-50 Min.', price: '€€€' },
+              { name: 'Taco Loco', catKey: 'teaser_cats.taco', rating: 4.5, time: '20-40 Min.', price: '€€' },
             ].map((r) => (
               <Link href="/restaurants" key={r.name} className="block group">
                 <div className="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-amber-500/40 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/5 h-full flex flex-col">
@@ -173,7 +173,7 @@ export default function Home() {
                       <h3 className="font-bold text-lg">{r.name}</h3>
                       <span className="text-slate-500 text-sm">{r.price}</span>
                     </div>
-                    <p className="text-slate-500 text-sm mb-3">{r.cat}</p>
+                    <p className="text-slate-500 text-sm mb-3">{t(r.catKey)}</p>
                     <div className="flex items-center justify-between text-sm mt-auto">
                       <span className="flex items-center gap-1 text-amber-400 font-semibold">
                         <span>★</span> {r.rating}
@@ -241,17 +241,17 @@ export default function Home() {
               <h3 className="text-2xl md:text-3xl font-bold mb-3">{t('live_activity.heading')}</h3>
               <div className="space-y-3">
                 {[
-                  { name: localeName('max'), action: localeAction('sushi'), time: 2 },
-                  { name: localeName('lisa'), action: localeAction('italia'), time: 5 },
-                  { name: localeName('tim'), action: localeAction('doener'), time: 8 },
+                  { nameKey: 'live.max', actionKey: 'live.action_sushi', time: 2 },
+                  { nameKey: 'live.lisa', actionKey: 'live.action_italia', time: 5 },
+                  { nameKey: 'live.tim', actionKey: 'live.action_doener', time: 8 },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3 text-slate-300">
                     <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold">
-                      {item.name.charAt(0)}
+                      {t(item.nameKey).charAt(0)}
                     </div>
                     <div className="flex-1">
-                      <span className="font-medium">{item.name}</span>{' '}
-                      <span className="text-slate-500">{item.action}</span>
+                      <span className="font-medium">{t(item.nameKey)}</span>{' '}
+                      <span className="text-slate-500">{t(item.actionKey)}</span>
                     </div>
                     <span className="text-slate-600 text-sm">{t('live_activity.minutes_ago', { time: item.time })}</span>
                   </div>
@@ -278,9 +278,9 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { name: 'Anna M.', text: 'Super schnelle Lieferung und das Essen war noch warm. Absolute Empfehlung!', rating: 5 },
-              { name: 'Ben S.', text: 'Endlich eine App, die funktioniert. Bestellung war in unter 2 Minuten erledigt.', rating: 5 },
-              { name: 'Clara F.', text: 'Große Auswahl an Restaurants. Besonders das Sushi ist hier unschlagbar.', rating: 5 },
+              { name: 'Anna M.', textKey: 'reviews.anna', rating: 5 },
+              { name: 'Ben S.', textKey: 'reviews.ben', rating: 5 },
+              { name: 'Clara F.', textKey: 'reviews.clara', rating: 5 },
             ].map((review) => (
               <div key={review.name} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/20 transition-colors">
                 <div className="flex gap-1 mb-4">
@@ -288,7 +288,7 @@ export default function Home() {
                     <svg key={i} className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
                   ))}
                 </div>
-                <p className="text-slate-300 mb-6 leading-relaxed text-lg">{"\u201C"}{review.text}{"\u201D"}</p>
+                <p className="text-slate-300 mb-6 leading-relaxed text-lg">{"\u201C"}{t(review.textKey)}{"\u201D"}</p>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-sm font-bold text-slate-950">
                     {review.name.charAt(0)}
@@ -394,12 +394,4 @@ function TrustBadge({ icon, text }: { icon: string; text: string }) {
       <span className="text-slate-400">{text}</span>
     </div>
   );
-}
-
-function localeName(base: string) {
-  return base;
-}
-
-function localeAction(restaurant: string) {
-  return restaurant;
 }

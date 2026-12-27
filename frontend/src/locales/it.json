@@ -92,5 +92,24 @@
     "tos": "Termini",
     "contact": "Contatti",
     "copyright": "© {year} Food Delivery. Tutti i diritti riservati."
+  },
+  "teaser_cats": {
+    "sushi": "Giapponese",
+    "doener": "Orientale",
+    "italia": "Italiano",
+    "taco": "Messicano"
+  },
+  "live": {
+    "max": "Max di Dortmund",
+    "lisa": "Lisa di Bochum",
+    "tim": "Tim di Essen",
+    "action_sushi": "ha ordinato da Sushi Master",
+    "action_italia": "ha ordinato da La Bella Italia",
+    "action_doener": "ha ordinato da Oasis Döner"
+  },
+  "reviews": {
+    "anna": "Consegna super veloce e il cibo era ancora caldo. Assolutamente consigliato!",
+    "ben": "Finalmente un'app che funziona. Ordine completato in meno di 2 minuti.",
+    "clara": "Grande scelta di ristoranti. In particolare il sushi qui è imbattibile."
   }
 }
