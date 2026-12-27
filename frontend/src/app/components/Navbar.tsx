@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useCart } from '@/app/cart/CartContext';
 import { useAuth } from '@/app/auth/AuthContext';
-import LanguageSwitcher from './LanguageSwitcher';
 import { useI18n } from '@/lib/i18n';
 
 export default function Navbar() {
@@ -50,7 +49,6 @@ export default function Navbar() {
               </span>
             )}
           </Link>
-          <LanguageSwitcher />
           <div className="flex gap-3">
             <Link href="/login" className="text-sm text-slate-300 hover:text-amber-400 transition-colors font-medium">{t('navbar.login')}</Link>
             <Link href="/register" className="text-sm bg-amber-500 text-slate-950 px-4 py-1.5 rounded-lg font-bold hover:bg-amber-400 transition-colors">{t('navbar.register')}</Link>
