@@ -168,7 +168,7 @@ export default function Home() {
                     <span key={i} className="text-amber-400">★</span>
                   ))}
                 </div>
-                <p className="text-slate-300 mb-6 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
+                <p className="text-slate-300 mb-6 leading-relaxed">{"\u201C"}{t.text}{"\u201D"}</p>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-sm font-bold text-slate-300">
                     {t.name.charAt(0)}
