@@ -170,7 +170,7 @@ async function main() {
   console.log(`🏪 ${restaurants.length} Restaurants erstellt`);
 
   // ─── MENU ITEMS ─────────────────────────────────────────────
-  const menuData: { restaurantIdx: number; items: Omit<typeof schema.menuItems.$inferInsert, 'id' | 'createdAt'>[] }[] = [
+  const menuData: { restaurantIdx: number; items: Omit<typeof schema.menuItems.$inferInsert, 'id' | 'createdAt' | 'restaurantId'>[] }[] = [
     {
       restaurantIdx: 0,
       items: [
@@ -271,7 +271,7 @@ async function main() {
   console.log(`📍 ${addresses.length} Adressen erstellt`);
 
   // ─── ORDERS ────────────────────────────────────────────────
-  const orderStatuses = ['received', 'preparing', 'out_for_delivery', 'delivered', 'cancelled', 'archived'] as const;
+  const orderStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled', 'archived'] as const;
   const paymentStatuses = ['pending', 'paid', 'failed', 'refunded'] as const;
 
   const ordersData: (typeof schema.orders.$inferInsert)[] = [];
@@ -331,6 +331,7 @@ async function main() {
   const finalOrderItems: (typeof schema.orderItems.$inferInsert)[] = [];
   for (let i = 0; i < createdOrders.length; i++) {
     const order = createdOrders[i];
+    if (!order.restaurantId) continue;
     const items = menuByRestaurant.get(order.restaurantId) ?? [];
     if (items.length === 0) continue;
     const itemCount = 2 + (i % 3);
